@@ -1,0 +1,93 @@
+# Smart Object Counter: Requirements (v0.2)
+
+Status: AGREED for MVP on 2026-12-13, pending review. Nothing here is implemented yet.
+
+## 0. Decisions taken in discovery
+
+- Use case for MVP: **vehicle counting** (car, truck, bus, motorcycle) from a fixed camera.
+- Test videos: public traffic videos from the internet (license-checked, short clips).
+- Hardware: team laptops have weak/old GPUs -> **MVP must run on CPU**; Colab/Kaggle only for experiments, not for the app.
+- Time budget: first demo in ~4-5 focused hours; team extends it within a day.
+- Processing mode: **offline** (process the uploaded file, then show results), not real-time.
+
+## 1. Problem statement
+
+Counting how many vehicles or people pass a point (a road lane, a shop door) is
+usually done by hand or with dedicated hardware (induction loops, IR beam
+counters). Manual counting is slow and error-prone; hardware is expensive and
+fixed to one spot. A camera plus a pretrained detector can do the same from
+ordinary video, if it can (a) find the objects, (b) know that the object in
+frame 120 is the same one as in frame 119, and (c) decide exactly once when it
+crossed a line.
+
+## 2. Users and use cases
+
+| Actor | Goal |
+|---|---|
+| Analyst (main user) | Upload a recorded video, mark a counting line, get counts per class and a CSV. |
+| Instructor / evaluator | See a live demo and inspect how the counting decision is made. |
+
+Primary use case UC-1: "Count objects crossing a line in a recorded video."
+1. User uploads a video file.
+2. App shows the first frame.
+3. User draws one line on it and picks object classes (e.g. car, person).
+4. User starts processing; a progress indicator is shown.
+5. App shows the annotated video (boxes, track IDs, line, live counters).
+6. App shows final counts (in / out per class) and offers a CSV download.
+
+## 3. Functional requirements (MVP)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| FR-1 | Accept an uploaded video (MP4; others later). | Must |
+| FR-2 | Let the user define one counting line on a frame of the video. | Must |
+| FR-3 | Let the user select which classes to count from a fixed list (COCO subset). | Must |
+| FR-4 | Detect objects of the selected classes in every processed frame using a pretrained model. | Must |
+| FR-5 | Assign a persistent ID to each object across frames (tracking). | Must |
+| FR-6 | Count an object at most once per crossing, with direction (in/out). | Must |
+| FR-7 | Produce an annotated output video viewable in the browser. | Must |
+| FR-8 | Show total counts per class and direction. | Must |
+| FR-9 | Export a CSV of crossing events (timestamp, frame, track_id, class, direction). | Must |
+| FR-10 | Let the user adjust the confidence threshold. | Should |
+| FR-11 | Show processing progress and FPS. | Should |
+
+## 4. Non-functional requirements
+
+| ID | Requirement | Target |
+|---|---|---|
+| NFR-1 Correctness | Counts on a hand-counted test clip close to ground truth. | error <= 10% on an easy clip (clear view, light traffic); harder clips measured and documented, not required to pass |
+| NFR-2 Performance | Process a short clip on a CPU-only laptop in acceptable time. | 30 s of 720p video in <= 3 min (i.e. >= ~5 FPS processed) |
+| NFR-3 Portability | Runs on Ubuntu and Windows, no GPU required. | |
+| NFR-4 Understandability | CV core usable without the UI; every module documented (purpose, I/O, tests). | |
+| NFR-5 Reproducibility | One-command setup; pinned dependency versions. | |
+| NFR-6 Offline | Works without internet once model weights are downloaded (for the demo). | |
+
+## 5. Out of scope for MVP (planned later)
+
+Live camera, multiple lines or polygon zones, segmentation, speed estimation,
+custom-trained models, user accounts, databases, cloud deployment.
+
+## 6. Constraints
+
+- Team of ~5 students with other commitments; every member must be able to explain the system.
+- Pretrained models only for the MVP.
+- Licenses must allow publishing the repo on GitHub (see risks).
+
+## 7. Key risks (to be resolved in Design)
+
+| Risk | Why it matters | Mitigation idea |
+|---|---|---|
+| CPU-only laptops are slow | YOLO on CPU may run at only a few FPS. | Offline processing (not real-time), small model (nano), frame skipping, resize. Check hardware first. |
+| ID switches and occlusion | Tracker gives a new ID to the same car -> double count. | Count on crossing of track's position history, test on hard clips, document limits. |
+| Drawing a line in Streamlit | Streamlit has no native "draw on image" widget. | Click two points on first frame (component) or numeric sliders as fallback. Spike early. |
+| Browser video playback | OpenCV's default codec (mp4v) often won't play in browsers. | Encode H.264 (e.g. via ffmpeg/imageio). Spike early. |
+| License (Ultralytics = AGPL-3.0) | Code using it must be open-sourced under AGPL if distributed. | Fine for a public university repo; alternative Apache-2.0 detectors exist (RF-DETR N/S/M/L). Decide in an ADR. |
+| Hidden logic in libraries | If a library does the counting, the team can't explain it. | Write the line-crossing logic ourselves and test it. |
+| Scope creep | Five people, limited time. | Strict MVP list above; everything else goes to backlog. |
+
+## 8. Acceptance test (draft)
+
+Given a ~30 s traffic video with a manually counted ground truth, when the user
+draws a line across the lanes and selects "car", the app outputs counts within
+NFR-1 tolerance, the annotated video plays in the browser, and the CSV has one
+row per counted crossing.
