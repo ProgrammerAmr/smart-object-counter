@@ -22,23 +22,32 @@ Given, for every frame, a list of objects with stable IDs and boxes, emit one ev
 
 **Segment check.** The infinite line extends past A and B; a car passing beside the drawn line must not count. When a side change is confirmed, take the path from the last confirmed position `p0` to the current `p1`, find where it meets the infinite line, and compute its position along A-B as `t` (0 at A, 1 at B). Count only if `0 <= t <= 1`.
 
-## 3. State per track ID
+## 3. State
+
+**Processed frames, not frame indices.** `LineCounter` keeps one counter, `step`, increased by 1 on every `update()` call. "Consecutive" always means consecutive `update()` calls (processed frames). `frame_index` and `time_s` are only copied into `CrossingEvent` for reporting; the logic never compares them. Why: if the pipeline skips frames (indices 0, 2, 4, ...) for CPU speed, a rule based on `frame_index + 1` would never confirm a crossing. This also matches ByteTrack, whose `track_buffer` counts calls too.
+
+Consequence: `confirm_frames` and `forget_after_frames` are in **processed frames**. Their length in seconds is `frames * frame_step / fps` (`frame_step` = 1 without skipping, 2 when every 2nd frame is processed).
+
+State per track ID:
+
 | Field | Meaning |
 |---|---|
 | `confirmed_side` | `+`, `-` or `None` (not known yet) |
 | `confirmed_point` | anchor where the side was last confirmed |
-| `pending_side`, `pending_count` | candidate new side and how many consecutive frames we saw it |
-| `pending_last_frame` | frame index of the last pending observation, to detect gaps |
-| `last_seen_frame` | for cleanup |
+| `pending_side`, `pending_count` | candidate new side and how many consecutive `update()` calls we saw it |
+| `pending_last_step` | `step` of the last pending observation, to detect gaps |
+| `last_seen_step` | `step` when the track was last seen, for cleanup |
 
 ## 4. Per-frame update
 `confirmed_side` and `pending_side` only ever hold `+`, `-` or `None`. Never `buffer`.
 
-For each object in the frame (illustrative pseudocode, not code to copy):
+Input checks first, before any state changes (a failed call leaves the counter untouched): `frame_index` must be strictly greater than in the previous call, and a `track_id` may appear at most once per call (a duplicate is a tracker bug and would silently corrupt the state). Both raise `ValueError`.
+
+Then `step += 1`, and for each object in the frame (illustrative pseudocode, not code to copy):
 
 ```
 state = states.get_or_create(track_id)
-state.last_seen_frame = frame_index
+state.last_seen_step = step
 point = bottom_center(box)
 zone  = zone_of(point)                       # "+", "-" or "buffer"
 
@@ -57,11 +66,11 @@ if zone == state.confirmed_side:             # (3) still on its known side
     continue
 
 # (4) zone is the opposite side
-if state.pending_side == zone and frame_index == state.pending_last_frame + 1:
+if state.pending_side == zone and step == state.pending_last_step + 1:
     state.pending_count += 1
 else:
     state.pending_side, state.pending_count = zone, 1
-state.pending_last_frame = frame_index
+state.pending_last_step = step
 
 if state.pending_count >= confirm_frames:
     if path_crosses_segment(state.confirmed_point, point, line):
@@ -71,13 +80,13 @@ if state.pending_count >= confirm_frames:
     reset_pending(state)
 ```
 
-After all objects: delete states whose `last_seen_frame` is older than `frame_index - forget_after_frames`.
+After all objects: delete states with `last_seen_step < step - forget_after_frames`. So a track missing for exactly `forget_after_frames` calls is kept; one call later it is gone.
 
 Order matters: the buffer check runs before initialisation, so a track first seen inside the buffer stays `confirmed_side = None` until it leaves the buffer.
 
-**Debounce rule in one sentence:** the new side must be observed in `confirm_frames` *consecutive frame indices*, with no buffer observation, no return to the old side, and no missing frame in between. Any of those three restarts the confirmation.
+**Debounce rule in one sentence:** the new side must be observed in `confirm_frames` *consecutive `update()` calls*, with no buffer observation, no return to the old side, and no missing observation in between. Any of those three restarts the confirmation.
 
-Missing observations (the tracker does not report the ID in a frame, e.g. occlusion or a missed detection): they reset only the *pending* confirmation. The *confirmed side* and `confirmed_point` survive, so when the car reappears on the far side it starts a fresh pending run and is counted after `confirm_frames` frames there. Why not let a gap keep the count going? Because then two isolated noisy frames far apart could confirm a crossing, which is exactly what debounce is meant to stop.
+Missing observations (an `update()` call in which the track ID is absent, e.g. occlusion or a missed detection): they reset only the *pending* confirmation. The *confirmed side* and `confirmed_point` survive, so when the car reappears on the far side it starts a fresh pending run and is counted after `confirm_frames` frames there. Why not let a gap keep the count going? Because then two isolated noisy frames far apart could confirm a crossing, which is exactly what debounce is meant to stop.
 
 Reverse crossing: after a confirmed `+` -> `-`, the next confirmed `-` -> `+` is a new event with the opposite direction. That is the "count every genuine crossing" decision.
 
@@ -87,8 +96,10 @@ Reverse crossing: after a confirmed `+` -> `-`, the next confirmed `-` -> `+` is
 | Jitter of a few px around the line | Stays in buffer, no event | Yes |
 | Jitter that pokes out of the buffer for 1 frame | Debounce needs 2 frames, no event | Yes |
 | Opposite side, buffer, opposite side (jitter around the buffer edge) | Buffer resets pending, no event | Yes |
-| Opposite side, missing frame, opposite side | Gap resets pending; event only after 2 consecutive frames on the new side | Yes (slight delay) |
-| Detector drops the car every other frame for the whole crossing | Never 2 consecutive frames on new side, missed count | Limitation |
+| Opposite side, missing observation (ID absent in one `update()` call), opposite side | Gap resets pending; event only after 2 consecutive calls on the new side | Yes (slight delay) |
+| Frame skipping (`frame_index` 0, 2, 4, ...) | Consecutive calls still count as consecutive; counted normally | Yes |
+| Same `track_id` twice in one call | `ValueError`, state unchanged | Yes (tracker bug made visible) |
+| Detector drops the car every other frame for the whole crossing | Never 2 consecutive `update()` calls on the new side, missed count | Limitation |
 | Car seen once on new side, then lost for good | Never confirmed, no event | Limitation |
 | Fast car jumps from `+` to `-` in one frame (low fps) | Still a side change, confirmed after debounce | Yes |
 | Two cars cross in the same frame | Separate IDs, separate states, two events | Yes |
@@ -117,15 +128,18 @@ Limitations are measured in M5 on real clips (error %, notes) and written into t
 10. State is forgotten after `forget_after_frames`.
 11. Zero-length line raises `ValueError`.
 12. Bottom-center anchor is computed correctly from a box.
-13. Opposite side, then buffer, then opposite side (frames f, f+1, f+2) gives zero events with `confirm_frames=2`.
-14. Opposite side at frame f, ID missing at f+1, opposite side at f+2 gives zero events; a further opposite observation at f+3 gives exactly one event.
-15. Confirmed side survives a gap: car on `+`, missing for 10 frames, then 2 consecutive frames on `-` gives one event.
+13. Opposite side, then buffer, then opposite side (calls n, n+1, n+2) gives zero events with `confirm_frames=2`.
+14. Opposite side in call n, ID absent in call n+1, opposite side in call n+2 gives zero events; a further opposite observation in call n+3 gives exactly one event.
+15. Confirmed side survives a gap: car on `+`, absent for 10 calls, then 2 consecutive calls on `-` gives one event.
 16. `LineCounter` counts an existing `TrackedObject` regardless of its confidence, including `confidence=0.05`. This tests the counter's responsibility only; it does not claim the detector/tracker will ever produce such an object (`model.track()` uses `conf=0.1` by default).
 17. A track first seen inside the buffer keeps `confirmed_side = None` (never `buffer`) and gets its initial side, with no event, on its first observation outside the buffer.
+18. Frame skipping: a crossing fed with `frame_index` 0, 2, 4, 6 (one call each) is counted exactly once, and the event carries the real `frame_index` and `time_s`.
+19. The same `track_id` twice in one `update()` call raises `ValueError`.
 
 ## 7. Questions to be able to answer
 1. Why do we divide the cross product by the line length?
 2. What exactly goes wrong if `buffer_px = 0`? If it is 100?
 3. Why does a car that first appears inside the buffer not get counted?
-4. If the video is 10 fps instead of 30, which parameters change their meaning?
-5. Why does a missing frame reset the pending count but not the confirmed side?
+4. If the video is 10 fps instead of 30, or we process only every 2nd frame, which parameters change their meaning in seconds?
+5. Why does a missing observation reset the pending count but not the confirmed side?
+6. Why does the debounce count `update()` calls and not `frame_index` values?
