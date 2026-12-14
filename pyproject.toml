@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-object-counter"
+version = "0.0.1"
+description = "Count vehicles crossing a line in a traffic video (YOLO + ByteTrack + own counting logic)."
+readme = "README.md"
+requires-python = ">=3.10"
+# Pinned dependencies live in requirements.txt for now.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -31,7 +31,7 @@ Facts that matter for us:
 - `track_buffer` is in frames and is not scaled by the video's fps in this version: 30 frames is 1 s at 30 fps but 2 s at 15 fps.
 - Other trackers ship too (`botsort.yaml`, `ocsort.yaml`, `deepocsort.yaml`, ...). Switching is one argument.
 
-Pin the exact version in `requirements.txt` at M0 and re-verify these facts if it changes.
+Pin the exact version in `requirements.txt` at M2 (when Ultralytics is first integrated), not earlier, and re-verify these facts if it changes.
 
 ## Alternatives considered
 - Standalone `trackers` package (Apache-2.0): swappable trackers, cleaner license split, but one more dependency and API.
