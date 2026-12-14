@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Smart Object Counter: local videos and outputs (keep the folder itself)
+data/*
+!data/.gitkeep
