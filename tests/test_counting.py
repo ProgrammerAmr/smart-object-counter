@@ -319,3 +319,21 @@ def test_confirm_frames_one_counts_immediately() -> None:
     counter = LineCounter(H_LINE, CounterConfig(confirm_frames=1))
     events = run(counter, ys(1, 130, 70))
     assert [e.frame_index for e in events] == [1]
+
+
+# --------------------------------------------------------------------------
+# forget_after_frames vs the tracker's track_buffer
+# --------------------------------------------------------------------------
+
+
+def test_check_forget_after_warns_when_not_greater_than_track_buffer() -> None:
+    with pytest.warns(UserWarning, match="track_buffer"):
+        counting_module.check_forget_after(CounterConfig(forget_after_frames=30), track_buffer=30)
+
+
+def test_check_forget_after_silent_when_greater() -> None:
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # any warning would fail the test
+        counting_module.check_forget_after(CounterConfig(forget_after_frames=60), track_buffer=30)

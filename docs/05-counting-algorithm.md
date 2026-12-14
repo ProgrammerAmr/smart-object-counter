@@ -45,6 +45,8 @@ Input checks first, before any state changes (a failed call leaves the counter u
 
 Config rules, checked when `CounterConfig` is created (`ValueError` otherwise): `buffer_px > 0` (so an anchor exactly on the line is always in the buffer), `confirm_frames >= 1`, `forget_after_frames >= 0`. Defaults: 10, 2, 60.
 
+Cross-check with the tracker (a warning, not a `ValueError`, because tests use small values on purpose): `forget_after_frames` should be **greater than** ByteTrack's `track_buffer` (30). `check_forget_after(config, track_buffer)` emits a `UserWarning` otherwise. Both values count processed frames, so the rule holds with frame skipping.
+
 Then `step += 1`, and for each object in the frame (illustrative pseudocode, not code to copy):
 
 ```

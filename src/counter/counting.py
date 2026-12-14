@@ -8,6 +8,7 @@ The module has two layers:
 """
 
 import math
+import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
@@ -93,7 +94,9 @@ class CounterConfig:
 
     buffer_px: float = 10.0  # half-width of the buffer band around the line
     confirm_frames: int = 2  # consecutive calls on the new side to confirm it
-    forget_after_frames: int = 60  # calls without seeing a track before its state is dropped
+    forget_after_frames: int = (
+        60  # calls without seeing a track before its state is dropped
+    )
 
     def __post_init__(self) -> None:
         # buffer_px > 0 keeps the rule "anchor exactly on the line is in the buffer".
@@ -102,7 +105,31 @@ class CounterConfig:
         if self.confirm_frames < 1:
             raise ValueError(f"confirm_frames must be >= 1, got {self.confirm_frames}")
         if self.forget_after_frames < 0:
-            raise ValueError(f"forget_after_frames must be >= 0, got {self.forget_after_frames}")
+            raise ValueError(
+                f"forget_after_frames must be >= 0, got {self.forget_after_frames}"
+            )
+
+
+def check_forget_after(config: CounterConfig, track_buffer: int) -> None:
+    """Warn if the counter would forget a track before the tracker does.
+
+    The tracker keeps a lost track alive for track_buffer calls (ByteTrack
+    default: 30). If forget_after_frames <= track_buffer, a car that comes back
+    after an occlusion with its OLD id has no side history left here, so its
+    crossing can be missed. Both numbers count processed frames, so the
+    comparison stays valid with frame skipping.
+
+    A warning, not an error: tests use small values on purpose. The pipeline
+    (M4) calls this once per run with Detector.track_buffer.
+    """
+    if config.forget_after_frames <= track_buffer:
+        warnings.warn(
+            f"forget_after_frames ({config.forget_after_frames}) should be greater than "
+            f"the tracker's track_buffer ({track_buffer}); otherwise tracks that come "
+            "back after an occlusion lose their side history and crossings can be missed",
+            UserWarning,
+            stacklevel=2,
+        )
 
 
 @dataclass

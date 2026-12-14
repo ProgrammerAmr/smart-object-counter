@@ -225,3 +225,6 @@ __marimo__/
 # Smart Object Counter: local videos and outputs (keep the folder itself)
 data/*
 !data/.gitkeep
+
+# Model weights (downloaded on first run)
+*.pt

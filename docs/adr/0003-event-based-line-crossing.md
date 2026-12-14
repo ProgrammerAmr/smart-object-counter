@@ -20,6 +20,8 @@ We count vehicles crossing a user-drawn line segment. Two naive rules fail:
 
 Defaults: `buffer_px = 10`, `confirm_frames = 2`, `forget_after_frames = 60` (above ByteTrack's `track_buffer` of 30).
 
+`forget_after_frames` must be greater than the tracker's `track_buffer`; otherwise a track that comes back after an occlusion with its old ID has lost its side history. `counting.check_forget_after(config, track_buffer)` warns (does not raise) when this is broken; the pipeline calls it once per run (M4).
+
 Full algorithm, edge cases and test list: `docs/05-counting-algorithm.md`.
 
 **Amended 2026-12-14 (owner decision, M1):** "consecutive" means consecutive `update()` calls, tracked by an internal step counter, not `frame_index + 1`. Reason: with frame skipping (indices 0, 2, 4, ...) the old rule would never confirm a crossing. `frame_index` and `time_s` are kept only for reporting in `CrossingEvent`.
