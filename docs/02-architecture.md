@@ -36,6 +36,9 @@ Three different thresholds exist; only one is the user's:
 3. **Display**: the UI's confidence slider (`display_conf`) is applied only in `annotate.py`, to hide low-score boxes in the output video.
 Consequence: a crossing can be counted for a box that is hidden on screen at that moment. The on-screen counter still shows it. This is intended and documented.
 
+## One Detector per video
+`Detector.track()` uses `persist=True`, so ByteTrack keeps its state (track IDs, lost tracks) between calls and never resets itself (the reset only runs when `persist` is False). A new `Detector` gets a new model, predictor and tracker. Reusing one `Detector` on a second video would carry old track IDs into it. **`pipeline.run()` must create a new `Detector` (and a new `LineCounter`) for every run.**
+
 ## Data flow per frame
 `frame -> detector.track(frame) -> [TrackedObject] -> line_counter.update(frame_index, time_s, objects) -> [CrossingEvent] -> annotate.draw(...) -> writer`
 
