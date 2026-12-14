@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]  # >= 77 for the PEP 639 license string below
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "smart-object-counter"
 version = "0.0.1"
 description = "Count vehicles crossing a line in a traffic video (YOLO + ByteTrack + own counting logic)."
 readme = "README.md"
+license = "AGPL-3.0-only"  # ADR-0006
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 # Pinned dependencies live in requirements.txt for now.
 dependencies = []
