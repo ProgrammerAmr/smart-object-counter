@@ -1,2 +1,19 @@
+# CPU-only PyTorch (ADR-0007). This extra index serves the "+cpu" wheels.
+# Without it, pip on Linux takes the CUDA build from PyPI (several GB).
+# --extra-index-url (not --index-url) so every other package still comes from PyPI.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+
+# Detection + tracking. AGPL-3.0 (ADR-0006); API verified for this exact version (ADR-0002).
+ultralytics==8.4.237
+# ByteTrack's matching needs lap. Pinned here, otherwise Ultralytics pip-installs it
+# by itself at the first track() call.
+lap==0.5.14
+# Video reading/writing (also an Ultralytics dependency; pinned for reproducibility).
+opencv-python==5.1.0.95
+
 pytest==9.2.0
+
+# Our own package, editable (ADR-0005).
 -e .

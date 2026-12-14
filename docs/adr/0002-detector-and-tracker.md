@@ -33,6 +33,11 @@ Facts that matter for us:
 
 Pin the exact version in `requirements.txt` at M2 (when Ultralytics is first integrated), not earlier, and re-verify these facts if it changes.
 
+**Pinned in M2 (2026-12-15):** `ultralytics==8.4.237`, `torch==2.15.0+cpu` (ADR-0007). Facts above re-checked in the installed source: `track()` still sets `conf=0.1` when none is given, `bytetrack.yaml` defaults unchanged (`track_buffer 30`). New facts:
+- ByteTrack's matching needs the `lap` package; if missing, Ultralytics pip-installs it at the first `track()` call. Pinned in `requirements.txt`.
+- With `persist=True` the tracker never resets itself (`trackers/track.py`: the reset only runs `if not persist`). A new `Detector` creates a new model, predictor and tracker. So one `Detector` = one video (see `docs/02-architecture.md`).
+- Track IDs are not contiguous: `STrack.activate()` takes a new ID for every new candidate track, but only confirmed (`is_activated`) tracks are returned (`trackers/byte_tracker.py`), so unconfirmed candidates leave gaps. On the sample, 100 frames showed 25 distinct IDs with the highest being 71.
+
 ## Alternatives considered
 - Standalone `trackers` package (Apache-2.0): swappable trackers, cleaner license split, but one more dependency and API.
 - RF-DETR (Apache-2.0 for N/S/M/L): permissive license, heavier on CPU.

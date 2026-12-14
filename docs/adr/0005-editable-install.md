@@ -22,4 +22,5 @@ The code lives in a `src/` layout (`src/counter/`). Python does not look inside 
 - One setup command; tests, scripts and the app all import `counter` the same way.
 - `requirements.txt` is no longer a pure list of packages. `pip freeze` writes the editable package as an absolute path or git URL, not `-e .`; edit the file by hand, not with a blind `pip freeze >`.
 - After changing `pyproject.toml` (metadata, build requirements, package discovery), run `pip install -e .` again.
+- Since M2 the file also starts with an extra index for CPU-only PyTorch: see ADR-0007.
 - The install needs the build backend (setuptools) at install time; pip fetches it in an isolated build environment, so the first install needs network access.
