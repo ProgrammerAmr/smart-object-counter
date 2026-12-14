@@ -5,7 +5,7 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 
 ```
  Streamlit UI (app/)            CV core (src/counter/)
- upload, draw line,    ---->    pipeline.run(video, line, classes, conf)
+ upload, draw line,    ---->    pipeline.run(video, line, classes, display_conf)
  pick classes, show             |
  results, download              |-- video_io   read frames, write H.264 video
                                 |-- detector   YOLO + tracker -> tracked detections
@@ -28,6 +28,13 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 
 ## Counting logic (the part to master)
 Full spec: `docs/05-counting-algorithm.md`. Decisions: ADR-0003 (event-based with hysteresis and debounce), ADR-0004 (counting consumes plain `TrackedObject`s, only `detector.py` imports ultralytics). Tracking background: `docs/04-tracking-concepts.md`.
+
+## Confidence boundary (MVP)
+Three different thresholds exist; only one is the user's:
+1. **Tracker input**: `model.track()` keeps its default `conf=0.1`; ByteTrack's own `track_high_thresh`/`track_low_thresh`/`new_track_thresh` decide what becomes a track. We do not touch these from the UI.
+2. **Counting input**: `detector.py` passes **every** tracked object that has an ID to `LineCounter`, whatever its confidence. A car whose score drops while it is partly hidden must keep its history, or it loses its side state and the crossing is missed.
+3. **Display**: the UI's confidence slider (`display_conf`) is applied only in `annotate.py`, to hide low-score boxes in the output video.
+Consequence: a crossing can be counted for a box that is hidden on screen at that moment. The on-screen counter still shows it. This is intended and documented.
 
 ## Data flow per frame
 `frame -> detector.track(frame) -> [TrackedObject] -> counting.update(frame_idx, objects) -> [CrossingEvent] -> annotate.draw(...) -> writer`

@@ -48,7 +48,7 @@ Primary use case UC-1: "Count objects crossing a line in a recorded video."
 | FR-7 | Produce an annotated output video viewable in the browser. | Must |
 | FR-8 | Show total counts per class and direction. | Must |
 | FR-9 | Export a CSV of crossing events (timestamp, frame, track_id, class, direction). | Must |
-| FR-10 | Let the user adjust the confidence threshold. | Should |
+| FR-10 | Let the user adjust a display confidence threshold. In the MVP it hides low-confidence boxes in the annotated video only; it never changes tracking or counting. | Should |
 | FR-11 | Show processing progress and FPS. | Should |
 
 ## 4. Non-functional requirements
@@ -81,7 +81,7 @@ custom-trained models, user accounts, databases, cloud deployment.
 | ID switches and occlusion | Tracker gives a new ID to the same car -> double count. | Count on crossing of track's position history, test on hard clips, document limits. |
 | Drawing a line in Streamlit | Streamlit has no native "draw on image" widget. | Click two points on first frame (component) or numeric sliders as fallback. Spike early. |
 | Browser video playback | OpenCV's default codec (mp4v) often won't play in browsers. | Encode H.264 (e.g. via ffmpeg/imageio). Spike early. |
-| License (Ultralytics = AGPL-3.0) | Code using it must be open-sourced under AGPL if distributed. | Fine for a public university repo; alternative Apache-2.0 detectors exist (RF-DETR N/S/M/L). Decide in an ADR. |
+| License (Ultralytics = AGPL-3.0) | A public repo alone does not settle AGPL obligations (distribution, network use, weights). | MVP runs locally only. Check the current terms and record an ADR before any distribution or deployment; Apache-2.0 detectors (RF-DETR N/S/M/L) are the fallback. See ADR-0002. |
 | Hidden logic in libraries | If a library does the counting, the team can't explain it. | Write the line-crossing logic ourselves and test it. |
 | Scope creep | Five people, limited time. | Strict MVP list above; everything else goes to backlog. |
 

@@ -28,19 +28,24 @@ Given, for every frame, a list of objects with stable IDs and boxes, emit one ev
 | `confirmed_side` | `+`, `-` or `None` (not known yet) |
 | `confirmed_point` | anchor where the side was last confirmed |
 | `pending_side`, `pending_count` | candidate new side and how many consecutive frames we saw it |
+| `pending_last_frame` | frame index of the last pending observation, to detect gaps |
 | `last_seen_frame` | for cleanup |
 
 ## 4. Per-frame update
-For each object:
+For each object (always update `last_seen_frame` first):
 1. Compute anchor and zone.
-2. If zone is `buffer`: update `last_seen_frame` only.
+2. If zone is `buffer`: **reset pending** (`pending_side = None`, `pending_count = 0`). Confirmed side unchanged.
 3. If `confirmed_side` is `None`: set it to this zone and remember the point. **No event** (we do not know where it came from).
 4. If zone equals `confirmed_side`: reset pending, update `confirmed_point`.
-5. Otherwise (opposite side): if `pending_side` is this zone, `pending_count += 1`, else start pending with count 1. When `pending_count >= confirm_frames`:
+5. Otherwise (opposite side): if `pending_side` is this zone **and** `frame_index == pending_last_frame + 1`, then `pending_count += 1`; else start pending with count 1. Set `pending_last_frame = frame_index`. When `pending_count >= confirm_frames`:
    - run the segment check from `confirmed_point` to the current anchor,
    - if it passes, emit `CrossingEvent` with direction `A->B` if going `+` to `-`, else `B->A`,
    - set `confirmed_side` to the new side and `confirmed_point` to the current anchor, reset pending.
 After the loop: delete states whose `last_seen_frame` is older than `forget_after_frames`.
+
+**Debounce rule in one sentence:** the new side must be observed in `confirm_frames` *consecutive frame indices*, with no buffer observation, no return to the old side, and no missing frame in between. Any of those three restarts the confirmation.
+
+Missing observations (the tracker does not report the ID in a frame, e.g. occlusion or a missed detection): they reset only the *pending* confirmation. The *confirmed side* and `confirmed_point` survive, so when the car reappears on the far side it starts a fresh pending run and is counted after `confirm_frames` frames there. Why not let a gap keep the count going? Because then two isolated noisy frames far apart could confirm a crossing, which is exactly what debounce is meant to stop.
 
 Reverse crossing: after a confirmed `+` -> `-`, the next confirmed `-` -> `+` is a new event with the opposite direction. That is the "count every genuine crossing" decision.
 
@@ -49,6 +54,10 @@ Reverse crossing: after a confirmed `+` -> `-`, the next confirmed `-` -> `+` is
 |---|---|---|
 | Jitter of a few px around the line | Stays in buffer, no event | Yes |
 | Jitter that pokes out of the buffer for 1 frame | Debounce needs 2 frames, no event | Yes |
+| Opposite side, buffer, opposite side (jitter around the buffer edge) | Buffer resets pending, no event | Yes |
+| Opposite side, missing frame, opposite side | Gap resets pending; event only after 2 consecutive frames on the new side | Yes (slight delay) |
+| Detector drops the car every other frame for the whole crossing | Never 2 consecutive frames on new side, missed count | Limitation |
+| Car seen once on new side, then lost for good | Never confirmed, no event | Limitation |
 | Fast car jumps from `+` to `-` in one frame (low fps) | Still a side change, confirmed after debounce | Yes |
 | Two cars cross in the same frame | Separate IDs, separate states, two events | Yes |
 | Car first appears on the far side | Initial side only, no event | Yes |
@@ -76,9 +85,14 @@ Limitations are measured in M5 on real clips (error %, notes) and written into t
 10. State is forgotten after `forget_after_frames`.
 11. Zero-length line raises `ValueError`.
 12. Bottom-center anchor is computed correctly from a box.
+13. Opposite side, then buffer, then opposite side (frames f, f+1, f+2) gives zero events with `confirm_frames=2`.
+14. Opposite side at frame f, ID missing at f+1, opposite side at f+2 gives zero events; a further opposite observation at f+3 gives exactly one event.
+15. Confirmed side survives a gap: car on `+`, missing for 10 frames, then 2 consecutive frames on `-` gives one event.
+16. `LineCounter` counts objects of any confidence (a 0.05-score object crossing still produces an event); confidence filtering is not its job.
 
 ## 7. Questions to be able to answer
 1. Why do we divide the cross product by the line length?
 2. What exactly goes wrong if `buffer_px = 0`? If it is 100?
 3. Why does a car that first appears inside the buffer not get counted?
 4. If the video is 10 fps instead of 30, which parameters change their meaning?
+5. Why does a missing frame reset the pending count but not the confirmed side?

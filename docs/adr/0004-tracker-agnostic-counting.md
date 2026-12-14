@@ -11,7 +11,7 @@ If `counting.py` reads `results[0].boxes.id` directly, it can only be tested wit
   - `TrackedObject(track_id: int, class_id: int, class_name: str, box: tuple[float, float, float, float], confidence: float)` with `box` as `(x1, y1, x2, y2)` in pixels.
   - `Line(a: Point, b: Point)`, `Point(x: float, y: float)`.
   - `CrossingEvent(frame_index, time_s, track_id, class_name, direction)`.
-- `src/counter/detector.py` is the only module that imports `ultralytics`. It converts each frame's result into `list[TrackedObject]` (an adapter), skipping boxes without an ID.
+- `src/counter/detector.py` is the only module that imports `ultralytics`. It converts each frame's result into `list[TrackedObject]` (an adapter), skipping boxes without an ID. It does **not** filter by the UI confidence slider; counting must see every tracked object (see `docs/02-architecture.md`, Confidence boundary).
 - `src/counter/counting.py` imports only the standard library and `types.py`. Its API: `LineCounter(line, config).update(frame_index, time_s, objects) -> list[CrossingEvent]`.
 
 ## Alternatives considered
