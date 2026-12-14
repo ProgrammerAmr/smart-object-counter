@@ -43,6 +43,8 @@ State per track ID:
 
 Input checks first, before any state changes (a failed call leaves the counter untouched): `frame_index` must be strictly greater than in the previous call, and a `track_id` may appear at most once per call (a duplicate is a tracker bug and would silently corrupt the state). Both raise `ValueError`.
 
+Config rules, checked when `CounterConfig` is created (`ValueError` otherwise): `buffer_px > 0` (so an anchor exactly on the line is always in the buffer), `confirm_frames >= 1`, `forget_after_frames >= 0`. Defaults: 10, 2, 60.
+
 Then `step += 1`, and for each object in the frame (illustrative pseudocode, not code to copy):
 
 ```
@@ -138,7 +140,7 @@ Limitations are measured in M5 on real clips (error %, notes) and written into t
 
 ## 7. Questions to be able to answer
 1. Why do we divide the cross product by the line length?
-2. What exactly goes wrong if `buffer_px = 0`? If it is 100?
+2. Why does `CounterConfig` reject `buffer_px = 0` (what would go wrong)? What goes wrong if it is 100?
 3. Why does a car that first appears inside the buffer not get counted?
 4. If the video is 10 fps instead of 30, or we process only every 2nd frame, which parameters change their meaning in seconds?
 5. Why does a missing observation reset the pending count but not the confirmed side?
