@@ -12,7 +12,7 @@ We count vehicles crossing a user-drawn line segment. Two naive rules fail:
 1. Count **every genuine crossing event**, both directions, reported separately (A->B, B->A) and as a total. A one-direction filter is a display option later, not a counting change.
 2. **Anchor point** = bottom-center of the box `((x1+x2)/2, y2)`, roughly where the vehicle touches the road. Fixed in the MVP (no configuration).
 3. **Signed distance** of the anchor to the infinite line through A and B, in pixels.
-4. **Hysteresis**: a buffer band of half-width `buffer_px` around the line. Inside it the side is "unknown" and nothing changes.
+4. **Hysteresis**: a buffer band of half-width `buffer_px` around the line. Inside it the side is "unknown": the confirmed side and confirmed point do not change, but any pending confirmation is cancelled (see item 5).
 5. **Debounce**: a new side becomes the confirmed side only after `confirm_frames` observations on it in consecutive frames. The pending count resets when the anchor is seen in the buffer, seen back on the confirmed side, or not reported at all for a frame (a gap).
 6. **Segment check**: a confirmed side change is an event only if the anchor's path from its last confirmed position to the current one crosses the drawn segment, not its infinite extension.
 7. Per-track state is forgotten after `forget_after_frames` without seeing the track.
