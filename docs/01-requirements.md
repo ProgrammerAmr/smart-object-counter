@@ -44,7 +44,7 @@ Primary use case UC-1: "Count objects crossing a line in a recorded video."
 | FR-3 | Let the user select which classes to count from a fixed list (COCO subset). | Must |
 | FR-4 | Detect objects of the selected classes in every processed frame using a pretrained model. | Must |
 | FR-5 | Assign a persistent ID to each object across frames (tracking). | Must |
-| FR-6 | Count an object at most once per crossing, with direction (in/out). | Must |
+| FR-6 | Record every genuine crossing as an event with direction (A->B or B->A); jitter near the line must not create events (ADR-0003). Report counts per direction and total. | Must |
 | FR-7 | Produce an annotated output video viewable in the browser. | Must |
 | FR-8 | Show total counts per class and direction. | Must |
 | FR-9 | Export a CSV of crossing events (timestamp, frame, track_id, class, direction). | Must |

@@ -1,0 +1,22 @@
+# ADR-0004: Counting consumes plain tracked objects, not Ultralytics results
+
+- Status: accepted (owner requirement, 2026-12-14)
+- Date: 2026-12-14
+
+## Context
+If `counting.py` reads `results[0].boxes.id` directly, it can only be tested with a real model and video, and replacing the tracker means rewriting the counter.
+
+## Decision
+- `src/counter/types.py` defines plain dataclasses with no library types:
+  - `TrackedObject(track_id: int, class_id: int, class_name: str, box: tuple[float, float, float, float], confidence: float)` with `box` as `(x1, y1, x2, y2)` in pixels.
+  - `Line(a: Point, b: Point)`, `Point(x: float, y: float)`.
+  - `CrossingEvent(frame_index, time_s, track_id, class_name, direction)`.
+- `src/counter/detector.py` is the only module that imports `ultralytics`. It converts each frame's result into `list[TrackedObject]` (an adapter), skipping boxes without an ID.
+- `src/counter/counting.py` imports only the standard library and `types.py`. Its API: `LineCounter(line, config).update(frame_index, time_s, objects) -> list[CrossingEvent]`.
+
+## Alternatives considered
+- Pass Ultralytics `Boxes` straight in: less code, but couples counting to one library and makes tests need a model.
+- Use supervision's `Detections` as the shared type: a well-designed format, but adds a dependency to the core logic.
+
+## Trade-offs and consequences
+A small conversion step per frame (cheap). Counting tests build `TrackedObject` lists by hand, so the hardest logic is testable in milliseconds. Swapping the tracker later only touches `detector.py`.

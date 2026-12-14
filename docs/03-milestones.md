@@ -5,7 +5,7 @@ Each milestone: own branch, tests, review by owner, explanation, 2-3 quiz questi
 | # | Goal | Acceptance criteria | ~Time |
 |---|---|---|---|
 | M0 | Scaffold | Folder layout, requirements.txt pinned, pytest runs, CLAUDE.md in place | 20 min |
-| M1 | Counting logic, pure Python | `LineCounter` passes tests: crossing both directions, no double count, touching line without crossing, crossing outside the segment, two objects at once | 50 min |
+| M1 | Counting logic, pure Python | `types.py` + `LineCounter` implement docs/05-counting-algorithm.md and pass all 12 tests listed there; no third-party imports in counting.py | 60 min |
 | M2 | Detector on a clip | Script prints detections for 100 frames of a sample video; FPS measured and recorded | 40 min |
 | M3 | Tracking | Track IDs drawn on frames; ID stability visually checked on a sample; ADR-0002 confirmed or changed | 40 min |
 | M4 | Pipeline + annotated video | `pipeline.run()` returns events and an H.264 video that plays in a browser | 60 min |
