@@ -17,7 +17,7 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 ## Modules
 | Module | Responsibility | Input | Output |
 |---|---|---|---|
-| `types.py` | Small dataclasses: `Point`, `Line`, `TrackedObject(track_id, cls, box, center)`, `CrossingEvent(frame, time_s, track_id, cls, direction)` | | |
+| `types.py` | Plain dataclasses shared by all modules. **ADR-0004 is the reference definition**: `Point(x, y)`, `Line(a, b)`, `TrackedObject(track_id, class_id, class_name, box, confidence)` with `box = (x1, y1, x2, y2)`, `CrossingEvent(frame_index, time_s, track_id, class_name, direction)` with `direction` in `{"A->B", "B->A"}` | | |
 | `counting.py` | Emit an event for every genuine crossing, with direction (no library imports) | per frame: list of `TrackedObject` | list of `CrossingEvent` |
 | `detector.py` | Run YOLO + ByteTrack on one frame; adapter to `TrackedObject` (only module importing ultralytics) | BGR frame | list of `TrackedObject` |
 | `video_io.py` | Read frames and fps; write browser-playable mp4 | path | frames / file |
@@ -37,7 +37,7 @@ Three different thresholds exist; only one is the user's:
 Consequence: a crossing can be counted for a box that is hidden on screen at that moment. The on-screen counter still shows it. This is intended and documented.
 
 ## Data flow per frame
-`frame -> detector.track(frame) -> [TrackedObject] -> counting.update(frame_idx, objects) -> [CrossingEvent] -> annotate.draw(...) -> writer`
+`frame -> detector.track(frame) -> [TrackedObject] -> line_counter.update(frame_index, time_s, objects) -> [CrossingEvent] -> annotate.draw(...) -> writer`
 
 ## Folder layout
 ```

@@ -18,7 +18,7 @@ Given, for every frame, a list of objects with stable IDs and boxes, emit one ev
 **Zone with hysteresis.**
 - `dist >= +buffer_px` -> zone `+`
 - `dist <= -buffer_px` -> zone `-`
-- otherwise -> zone `buffer` (ignored: neither confirms nor resets anything)
+- otherwise -> zone `buffer`. The buffer does not change the confirmed side or confirmed point, but it resets pending confirmation. It is never stored as a side.
 
 **Segment check.** The infinite line extends past A and B; a car passing beside the drawn line must not count. When a side change is confirmed, take the path from the last confirmed position `p0` to the current `p1`, find where it meets the infinite line, and compute its position along A-B as `t` (0 at A, 1 at B). Count only if `0 <= t <= 1`.
 
@@ -32,16 +32,48 @@ Given, for every frame, a list of objects with stable IDs and boxes, emit one ev
 | `last_seen_frame` | for cleanup |
 
 ## 4. Per-frame update
-For each object (always update `last_seen_frame` first):
-1. Compute anchor and zone.
-2. If zone is `buffer`: **reset pending** (`pending_side = None`, `pending_count = 0`). Confirmed side unchanged.
-3. If `confirmed_side` is `None`: set it to this zone and remember the point. **No event** (we do not know where it came from).
-4. If zone equals `confirmed_side`: reset pending, update `confirmed_point`.
-5. Otherwise (opposite side): if `pending_side` is this zone **and** `frame_index == pending_last_frame + 1`, then `pending_count += 1`; else start pending with count 1. Set `pending_last_frame = frame_index`. When `pending_count >= confirm_frames`:
-   - run the segment check from `confirmed_point` to the current anchor,
-   - if it passes, emit `CrossingEvent` with direction `A->B` if going `+` to `-`, else `B->A`,
-   - set `confirmed_side` to the new side and `confirmed_point` to the current anchor, reset pending.
-After the loop: delete states whose `last_seen_frame` is older than `forget_after_frames`.
+`confirmed_side` and `pending_side` only ever hold `+`, `-` or `None`. Never `buffer`.
+
+For each object in the frame (illustrative pseudocode, not code to copy):
+
+```
+state = states.get_or_create(track_id)
+state.last_seen_frame = frame_index
+point = bottom_center(box)
+zone  = zone_of(point)                       # "+", "-" or "buffer"
+
+if zone == "buffer":                         # (1) no side information this frame
+    reset_pending(state)
+    continue                                 # stop processing this object for this frame
+
+if state.confirmed_side is None:             # (2) first time we know its side
+    state.confirmed_side  = zone
+    state.confirmed_point = point
+    continue                                 # no event: we do not know where it came from
+
+if zone == state.confirmed_side:             # (3) still on its known side
+    reset_pending(state)
+    state.confirmed_point = point
+    continue
+
+# (4) zone is the opposite side
+if state.pending_side == zone and frame_index == state.pending_last_frame + 1:
+    state.pending_count += 1
+else:
+    state.pending_side, state.pending_count = zone, 1
+state.pending_last_frame = frame_index
+
+if state.pending_count >= confirm_frames:
+    if path_crosses_segment(state.confirmed_point, point, line):
+        emit CrossingEvent(direction = "A->B" if zone == "-" else "B->A")
+    state.confirmed_side  = zone             # side changes even if the path missed the segment
+    state.confirmed_point = point
+    reset_pending(state)
+```
+
+After all objects: delete states whose `last_seen_frame` is older than `frame_index - forget_after_frames`.
+
+Order matters: the buffer check runs before initialisation, so a track first seen inside the buffer stays `confirmed_side = None` until it leaves the buffer.
 
 **Debounce rule in one sentence:** the new side must be observed in `confirm_frames` *consecutive frame indices*, with no buffer observation, no return to the old side, and no missing frame in between. Any of those three restarts the confirmation.
 
@@ -88,7 +120,8 @@ Limitations are measured in M5 on real clips (error %, notes) and written into t
 13. Opposite side, then buffer, then opposite side (frames f, f+1, f+2) gives zero events with `confirm_frames=2`.
 14. Opposite side at frame f, ID missing at f+1, opposite side at f+2 gives zero events; a further opposite observation at f+3 gives exactly one event.
 15. Confirmed side survives a gap: car on `+`, missing for 10 frames, then 2 consecutive frames on `-` gives one event.
-16. `LineCounter` counts objects of any confidence (a 0.05-score object crossing still produces an event); confidence filtering is not its job.
+16. `LineCounter` counts an existing `TrackedObject` regardless of its confidence, including `confidence=0.05`. This tests the counter's responsibility only; it does not claim the detector/tracker will ever produce such an object (`model.track()` uses `conf=0.1` by default).
+17. A track first seen inside the buffer keeps `confirmed_side = None` (never `buffer`) and gets its initial side, with no event, on its first observation outside the buffer.
 
 ## 7. Questions to be able to answer
 1. Why do we divide the cross product by the line length?

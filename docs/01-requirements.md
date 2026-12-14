@@ -71,7 +71,7 @@ custom-trained models, user accounts, databases, cloud deployment.
 
 - Team of ~5 students with other commitments; every member must be able to explain the system.
 - Pretrained models only for the MVP.
-- Licenses must allow publishing the repo on GitHub (see risks).
+- The terms under which the application uses and distributes third-party code and model weights must be decided before they are integrated (AGPL-3.0 compliance or Enterprise License for Ultralytics; see ADR-0002). Publishing the repository is only one part of this.
 
 ## 7. Key risks (to be resolved in Design)
 
@@ -81,7 +81,7 @@ custom-trained models, user accounts, databases, cloud deployment.
 | ID switches and occlusion | Tracker gives a new ID to the same car -> double count. | Count on crossing of track's position history, test on hard clips, document limits. |
 | Drawing a line in Streamlit | Streamlit has no native "draw on image" widget. | Click two points on first frame (component) or numeric sliders as fallback. Spike early. |
 | Browser video playback | OpenCV's default codec (mp4v) often won't play in browsers. | Encode H.264 (e.g. via ffmpeg/imageio). Spike early. |
-| License (Ultralytics = AGPL-3.0) | A public repo alone does not settle AGPL obligations (distribution, network use, weights). | MVP runs locally only. Check the current terms and record an ADR before any distribution or deployment; Apache-2.0 detectors (RF-DETR N/S/M/L) are the fallback. See ADR-0002. |
+| License (Ultralytics = AGPL-3.0) | A public repo alone does not settle AGPL obligations (distribution, network use, weights). | Decide AGPL-3.0 compliance vs Enterprise License and record an ADR before integrating Ultralytics (M2) and publishing; review again before any deployment; Apache-2.0 detectors (RF-DETR N/S/M/L) are the fallback. See ADR-0002. |
 | Hidden logic in libraries | If a library does the counting, the team can't explain it. | Write the line-crossing logic ourselves and test it. |
 | Scope creep | Five people, limited time. | Strict MVP list above; everything else goes to backlog. |
 

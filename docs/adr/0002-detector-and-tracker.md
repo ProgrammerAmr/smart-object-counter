@@ -40,5 +40,9 @@ Pin the exact version in `requirements.txt` at M0 and re-verify these facts if i
 ## Trade-offs and consequences
 Fewest moving parts. Detection and tracking are one library call, so we cannot easily feed another detector into this tracker. That is acceptable because ADR-0004 keeps counting independent of both. AGPL obligations are an open risk, see below.
 
-## Licensing risk (open)
-Keeping the repository public does **not** by itself settle every AGPL-3.0 obligation. AGPL has conditions on distribution and on offering the software to users over a network (for example a hosted demo), and they cover the combined work, model weights included as Ultralytics states them. For the MVP we only run it locally for a university demo. **Before any distribution or deployment** (publishing a packaged app, hosting a public demo, commercial use), someone must read the current Ultralytics license terms, decide the repo's own license accordingly, and record the result in a new ADR. Fallback if the terms do not fit: switch the detector to an Apache-2.0 option (ADR-0004 keeps that change inside `detector.py`).
+## Licensing risk (open, must be decided before M2)
+Ultralytics states that using its code or YOLO models (trained weights included) requires either making the whole project available under AGPL-3.0 or obtaining an Enterprise License. AGPL Section 13 adds obligations when a modified version is offered to users over a network. Making the repository public is not, by itself, the whole answer: the question is under which terms the application itself is used and distributed.
+
+**Before integrating Ultralytics code or models into the application (milestone M2) and publishing the implemented project, the team must decide whether to comply with AGPL-3.0 (license the repo under AGPL-3.0, keep source available) or obtain an Enterprise License, and record that in a new ADR. Any later deployment (for example a hosted demo) or change in distribution model must be reviewed separately.** Fallback if neither fits: an Apache-2.0 detector (ADR-0004 keeps that change inside `detector.py`).
+
+This is a summary of Ultralytics' published position (https://www.ultralytics.com/license), not legal advice.
