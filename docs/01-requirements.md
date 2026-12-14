@@ -44,11 +44,11 @@ Primary use case UC-1: "Count objects crossing a line in a recorded video."
 | FR-3 | Let the user select which classes to count from a fixed list (COCO subset). | Must |
 | FR-4 | Detect objects of the selected classes in every processed frame using a pretrained model. | Must |
 | FR-5 | Assign a persistent ID to each object across frames (tracking). | Must |
-| FR-6 | Count an object at most once per crossing, with direction (in/out). | Must |
+| FR-6 | Record every genuine crossing as an event with direction (A->B or B->A); jitter near the line must not create events (ADR-0003). Report counts per direction and total. | Must |
 | FR-7 | Produce an annotated output video viewable in the browser. | Must |
 | FR-8 | Show total counts per class and direction. | Must |
 | FR-9 | Export a CSV of crossing events (timestamp, frame, track_id, class, direction). | Must |
-| FR-10 | Let the user adjust the confidence threshold. | Should |
+| FR-10 | Let the user adjust a display confidence threshold. In the MVP it hides low-confidence boxes in the annotated video only; it never changes tracking or counting. | Should |
 | FR-11 | Show processing progress and FPS. | Should |
 
 ## 4. Non-functional requirements
@@ -71,7 +71,7 @@ custom-trained models, user accounts, databases, cloud deployment.
 
 - Team of ~5 students with other commitments; every member must be able to explain the system.
 - Pretrained models only for the MVP.
-- Licenses must allow publishing the repo on GitHub (see risks).
+- The terms under which the application uses and distributes third-party code and model weights must be decided before they are integrated (AGPL-3.0 compliance or Enterprise License for Ultralytics; see ADR-0002). Publishing the repository is only one part of this.
 
 ## 7. Key risks (to be resolved in Design)
 
@@ -81,7 +81,7 @@ custom-trained models, user accounts, databases, cloud deployment.
 | ID switches and occlusion | Tracker gives a new ID to the same car -> double count. | Count on crossing of track's position history, test on hard clips, document limits. |
 | Drawing a line in Streamlit | Streamlit has no native "draw on image" widget. | Click two points on first frame (component) or numeric sliders as fallback. Spike early. |
 | Browser video playback | OpenCV's default codec (mp4v) often won't play in browsers. | Encode H.264 (e.g. via ffmpeg/imageio). Spike early. |
-| License (Ultralytics = AGPL-3.0) | Code using it must be open-sourced under AGPL if distributed. | Fine for a public university repo; alternative Apache-2.0 detectors exist (RF-DETR N/S/M/L). Decide in an ADR. |
+| License (Ultralytics = AGPL-3.0) | A public repo alone does not settle AGPL obligations (distribution, network use, weights). | Decide AGPL-3.0 compliance vs Enterprise License and record an ADR before integrating Ultralytics (M2) and publishing; review again before any deployment; Apache-2.0 detectors (RF-DETR N/S/M/L) are the fallback. See ADR-0002. |
 | Hidden logic in libraries | If a library does the counting, the team can't explain it. | Write the line-crossing logic ourselves and test it. |
 | Scope creep | Five people, limited time. | Strict MVP list above; everything else goes to backlog. |
 
