@@ -108,7 +108,7 @@ What the numbers say:
   - Control: the M3 mp4v file fails in both (`DEMUXER_ERROR_NO_SUPPORTED_STREAMS`, `Failed to open media`).
 - Limit of this test: the sample's near carriageway is a slow queue. Fast free-flowing traffic moves further between processed frames; re-check the step on such a clip in M5.
 
-**Decision: default `frame_step = 3`** (ADR-0009).
+**Decision: default `frame_step = 3`** (changed to 1 in M5, ADR-0009).
 
 ## M5: accuracy against a hand count (2026-12-15)
 
@@ -118,7 +118,7 @@ Method (ADR-0012, guide in `eval/README.md`):
 ```bash
 python scripts/render_line_only.py eval/ground_truth/sample.json   # video with line + arrow + timestamp only
 # ... count by hand, fill in eval/ground_truth/sample.json ...
-python scripts/evaluate.py eval/ground_truth/sample.json            # default frame_step 3
+python scripts/evaluate.py eval/ground_truth/sample.json            # default frame_step 1 (ADR-0009)
 ```
 - error = system - truth (`+` extra, `-` missed); % = |error| / truth; NFR-1 = total error <= 10 % on the easy clip.
 - Same machine and model as M2-M4; classes car, motorcycle, bus, truck; ByteTrack defaults; `CounterConfig()` defaults (counting logic unchanged in M5).

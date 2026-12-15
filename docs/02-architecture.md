@@ -24,14 +24,15 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 | `types.py` | Plain dataclasses shared by all modules. **ADR-0004 is the reference definition**: `Point(x, y)`, `Line(a, b)`, `TrackedObject(track_id, class_id, class_name, box, confidence)` with `box = (x1, y1, x2, y2)`, `CrossingEvent(frame_index, time_s, track_id, class_name, direction)` with `direction` in `{"A->B", "B->A"}` | | |
 | `counting.py` | Emit an event for every genuine crossing, with direction (no library imports) | per frame: list of `TrackedObject` | list of `CrossingEvent` |
 | `detector.py` | Run YOLO + ByteTrack on one frame; adapter to `TrackedObject` (only module importing ultralytics) | BGR frame | list of `TrackedObject` |
-| `video_io.py` | Read frames (OpenCV, with `step`); write browser-playable H.264 mp4 through imageio-ffmpeg's ffmpeg (ADR-0008) | path | `(frame_index, frame)` / file |
+| `video_io.py` | Read frames (OpenCV, with `step`); `read_first_frame()` for the UI preview (M6); write browser-playable H.264 mp4 through imageio-ffmpeg's ffmpeg (ADR-0008) | path | `(frame_index, frame)` / file |
 | `events.py` | After the run: majority class per track (ADR-0010), counts from events, possible-duplicate clues (pure Python) | events, class votes, boxes | events, `Counts`, `DuplicatePair`s |
 | `annotate.py` | Draw overlay on a copy; applies `display_conf` (only place) | frame, objects, display_conf, line, counts | new frame |
 | `export.py` | Events to CSV (FR-9; stdlib `csv`) | events | CSV text (`frame_index,time_s,track_id,class_name,direction`, `time_s` with 3 decimals) |
 | `evaluation.py` | M5: load a hand-counted ground truth (JSON), compare it with the events per direction / class / 10 s window, NFR-1 verdict (pure Python, ADR-0012) | events, ground-truth file | `Report` rows (system, truth, signed error, %) |
 | `track_stats.py` | Track length / gap / class-change statistics to spot tracker problems (M3, reused for M5 evaluation; pure Python) | per frame: list of `TrackedObject` | `TrackSummary` per ID, `LengthStats` |
-| `pipeline.py` | Wire everything, report progress through a callback (no streamlit) | video path, line, classes, frame_step, display_conf, counter_config | `Result(events, counts, output_video, stats)` |
-| `app/streamlit_app.py` | UI only | user actions | calls `pipeline.run` |
+| `pipeline.py` | Wire everything, report progress through a callback (no streamlit); `check_line()` rejects a zero-length line or a point outside the frame before the model loads (M6) | video path, line, classes, frame_step, display_conf, counter_config | `Result(events, counts, output_video, stats)` |
+| `app/streamlit_app.py` | UI only (M6, ADR-0013): upload, click/typed line with preview, settings form, progress, video, counts, CSV download | user actions | calls the core through `ui_helpers` |
+| `app/ui_helpers.py` | Pure helpers of the UI, tested without Streamlit: display -> video pixels, two clicks -> A/B, uploads, `run_counting()` (= `pipeline.run` + CSV into `data/outputs/ui/`), live progress/FPS | clicks, uploaded bytes, settings | `Point`s, file paths, `RunOutput` |
 | `api/` (v2, M8) | HTTP adapter for Flutter, no CV logic (ADR-0011) | HTTP requests | calls `pipeline.run` |
 
 ## Counting logic (the part to master)

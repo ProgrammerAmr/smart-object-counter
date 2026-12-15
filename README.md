@@ -45,6 +45,21 @@ The first run downloads `yolo26n.pt` to `data/models/` (gitignored). Measured sp
 
 "Possible duplicates" in the report are clues only (two different track IDs crossing within 0.5 s with overlapping boxes); check them in the video.
 
+## Run the app (M6)
+```bash
+/home/amor/venvs/smart-counter/bin/streamlit run app/streamlit_app.py
+```
+Then open http://localhost:8501 in the browser.
+
+1. **Upload** an MP4 (max 200 MB, Streamlit's default limit). Files are saved in `data/uploads/`.
+2. **Line:** click two points on the first frame (1st = A, 2nd = B), or type the 4 numbers (pixels of the original video). The arrow on the preview shows the **A->B** direction: a vehicle crossing in the arrow's direction counts as A->B, the other way as B->A. See "Where to draw the line" above.
+3. **Settings:** classes; display confidence (hides boxes in the video only, never changes counting); frame step (1 = every frame; 2-3 is faster but can miss fast vehicles, ADR-0009); "first N seconds" (0 = whole video).
+4. **Run:** progress and live FPS, then the annotated video, the counts per direction and class, and a CSV download. Outputs are saved in `data/outputs/ui/`.
+
+Works offline once `data/models/yolo26n.pt` exists. To reproduce M5 in the app: `data/sample.mp4`, line A=(200, 560), B=(1080, 560), step 1, first 30 s gives A->B 0, B->A 25.
+
+Tests: `pytest -m "not slow"` skips the end-to-end app test, which runs the real model (~75 s).
+
 ## Measure accuracy against a hand count (M5)
 1. `scripts/render_line_only.py eval/ground_truth/sample.json` writes a video with only the line, the arrow and a timestamp.
 2. Count by hand with the guide in `eval/README.md` and fill in the JSON.

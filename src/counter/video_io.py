@@ -97,6 +97,18 @@ def iter_frames(
         cap.release()
 
 
+def read_first_frame(path: str | Path) -> np.ndarray:
+    """The first frame of a video as a BGR array (for the line preview in the UI).
+
+    Raises ValueError if the file cannot be opened or has no readable frame
+    (e.g. a renamed text file, or a header without any video data).
+    Reuses iter_frames, so it opens the file the same way the pipeline does.
+    """
+    for _index, frame in iter_frames(path, step=1, max_frames=1):
+        return frame
+    raise ValueError(f"no frame could be read from {path}")
+
+
 class H264Writer:
     """Write BGR frames to a browser-playable H.264 MP4 through ffmpeg.
 

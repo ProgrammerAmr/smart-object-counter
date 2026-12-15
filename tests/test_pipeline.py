@@ -17,7 +17,7 @@ import pytest
 
 from counter.counting import CounterConfig
 from counter.export import events_to_csv
-from counter.pipeline import run
+from counter.pipeline import check_line, run
 from counter.types import Line, Point, TrackedObject
 from counter.video_io import H264Writer, read_info
 
@@ -200,3 +200,63 @@ def test_no_warning_with_default_style_config(video: Path, tmp_path: Path) -> No
 def test_bad_frame_step_raises(video: Path, tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         run_fake(video, tmp_path, frame_step=0)
+
+
+# --- check_line (docs/02 API errors: zero-length line, line outside the frame) ---
+
+
+def test_check_line_accepts_points_inside_and_on_the_edges() -> None:
+    check_line(Line(Point(0, 0), Point(64, 48)), 64, 48)  # corners are allowed
+    check_line(Line(Point(10.5, 3), Point(20, 40.25)), 64, 48)
+
+
+def test_check_line_rejects_zero_length() -> None:
+    with pytest.raises(ValueError, match="zero length"):
+        check_line(Line(Point(5, 5), Point(5, 5)), 64, 48)
+
+
+@pytest.mark.parametrize(
+    "a, b, bad",
+    [
+        (Point(-1, 10), Point(20, 10), "A"),
+        (Point(0, 10), Point(65, 10), "B"),
+        (Point(0, 49), Point(20, 10), "A"),
+        (Point(0, 10), Point(20, -0.5), "B"),
+    ],
+)
+def test_check_line_rejects_points_outside_the_frame(a: Point, b: Point, bad: str) -> None:
+    with pytest.raises(ValueError, match=f"point {bad}=.*outside the frame"):
+        check_line(Line(a, b), 64, 48)
+
+
+def test_run_checks_the_line_before_building_the_detector(
+    video: Path, tmp_path: Path
+) -> None:
+    built = []
+
+    def factory() -> FakeDetector:
+        built.append(1)
+        return FakeDetector()
+
+    with pytest.raises(ValueError, match="outside the frame"):
+        run(video, Line(Point(0, 24), Point(1280, 24)), output_path=tmp_path / "o.mp4",
+            detector_factory=factory)  # fmt: skip
+    assert built == []  # failed fast: no model would have been loaded
+    assert not (tmp_path / "o.mp4").exists()
+
+
+# Video sizes of the evaluation clips, from docs/samples.md (the videos are
+# not in git). A new ground-truth file must add its size here.
+CLIP_SIZES = {"sample": (1280, 720), "highway": (1920, 1080)}
+
+
+@pytest.mark.parametrize(
+    "gt_file", sorted((Path(__file__).parents[1] / "eval" / "ground_truth").glob("*.json"))
+)
+def test_ground_truth_lines_pass_check_line(gt_file: Path) -> None:
+    """The M5 lines must keep working now that run() calls check_line()."""
+    from counter.evaluation import load_ground_truth
+
+    gt = load_ground_truth(gt_file)
+    assert gt.clip in CLIP_SIZES, f"add the video size of {gt.clip!r} to CLIP_SIZES"
+    check_line(gt.line, *CLIP_SIZES[gt.clip])
