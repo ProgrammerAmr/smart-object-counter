@@ -1,6 +1,6 @@
 # ADR-0001: Computer vision core separated from the UI
 
-- Status: accepted (proposed by architect, to be confirmed by owner)
+- Status: accepted (proposed by the architect, confirmed by the owner; enforced by `tests/test_architecture.py` since M8)
 - Date: 2026-12-14
 
 ## Context

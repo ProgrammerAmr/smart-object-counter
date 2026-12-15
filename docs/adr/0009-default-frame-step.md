@@ -8,7 +8,7 @@ NFR-2: 30 s of 720p must be processed in <= 3 min on a CPU-only laptop. The samp
 
 ## Decision
 - `pipeline.run(frame_step=...)` processes source frames 0, N, 2N, ... Skipped frames are only `grab()`bed. `frame_index`/`time_s` stay in original frames.
-- Default `frame_step = 3` (`pipeline.DEFAULT_FRAME_STEP`, also the CLI default).
+- Default `frame_step = 3` (`pipeline.DEFAULT_FRAME_STEP`, also the CLI default). **M4 only: changed to 1 in M5, see the amendment below.**
 - The output video contains only processed frames, at `fps / step`, so it lasts as long as the source (docs/02).
 
 ## Evidence (docs/06, M4; first 20 s of `data/sample.mp4`, same lower-third line)
