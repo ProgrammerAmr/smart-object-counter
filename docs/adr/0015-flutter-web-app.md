@@ -43,12 +43,12 @@ M9 builds the Flutter Web front end of ADR-0011. It talks only to the M8 HTTP AP
   - a network error and a CORS block look the same in a browser, so the message names both.
 - **Testability by injection:** `CounterScreen` gets the `ApiClient` (with an injectable `http.Client`), the file picker, "open a URL", the video widget builder and the poll interval through its constructor. Tests pass fakes, so they run on the Dart VM. No file a test touches imports `package:web` or `dart:js_interop`.
 - **Spikes first (2026-12-15, real Chrome 158 headless, page served from `http://localhost:8080`, API on 8000):**
-  - upload: 22 MB `sample.mp4` sent as bytes -> 201;
+  - upload: 22 MB `sample.mp4` sent as multipart bytes -> 201. The spike fetched the bytes over HTTP, because a headless browser has no file dialog. The dialog + `readAsBytes()` path is read from file_picker's source only, and is part of the manual check;
   - first frame: 200 `image/jpeg`;
   - JSON POST: preflight OPTIONS 200, POST 201;
   - polling: reached `completed`;
   - video: loaded, and seeking to 2.5 s -> 0.8 s -> 2.0 s landed exactly, with 206 answers;
-  - CSV: with a popup blocker that allows the tab, Chrome saved `events.csv` (HTTP 200). `url_launcher_web` calls `window.open` at once inside the click, so a real click is allowed. On Web `launchUrl` always returns `true`, so the app cannot detect a blocked tab.
+  - CSV: NOT fully proven. The spike called `launchUrl` without a click, and Chrome blocked the tab (no request reached the API, yet `launchUrl` returned `true`: on Web it always does). With the popup blocker turned off, Chrome requested `events.csv` (200) and saved it. A real click should be allowed, because `url_launcher_web` calls `window.open` at once inside the click, but this was only read in the source, not observed: it is part of the manual check. Fallback if it fails: fetch the CSV text with `ApiClient` and show it in a dialog (or a Blob download in a web-only file).
 
 ## Alternatives considered
 - **Caret version ranges (`^1.7.0`) with only the lock file pinning:** this is the Dart habit. Exact pins match the rest of the repo and make upgrades a visible decision.
