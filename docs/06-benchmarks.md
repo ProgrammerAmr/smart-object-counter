@@ -160,7 +160,7 @@ It is **not** a reporting difference and **not** a change in what runs:
 
 Consequences (no change made; decision for the owner):
 - **NFR-2 today**, extrapolated as in M4 (1800 / step / FPS): step 1 = 81 s, step 2 = 45 s, step 3 = 27 s, all far below 180 s. Under the M4 conditions only steps 2 and 3 passed.
-- **ADR-0009** chose step 3 partly because step 1 failed NFR-2. That held under the M4 conditions, not today's. The default stays 3 until the owner decides (see the note in ADR-0009).
+- **ADR-0009** chose step 3 partly because step 1 failed NFR-2. That held under the M4 conditions, not today's. After M5 the default is 1 (ADR-0009 amendment).
 
 ### Results
 Commands: `python scripts/evaluate.py eval/ground_truth/<clip>.json --step N`. error = system - truth (`+` extra, `-` missed).
@@ -170,6 +170,9 @@ Commands: `python scripts/evaluate.py eval/ground_truth/<clip>.json --step N`. e
 | sample | 3 | A->B | 0 | 0 | 0 | n/a |
 | sample | 3 | B->A | 25 | 25 | 0 | 0.0 % |
 | sample | 3 | **total** | **25** | **25** | **0** | **0.0 %** |
+| sample | 1 (new default) | A->B | 0 | 0 | 0 | n/a |
+| sample | 1 (new default) | B->A | 25 | 25 | 0 | 0.0 % |
+| sample | 1 (new default) | **total** | **25** | **25** | **0** | **0.0 %** |
 | highway | 1 | A->B | 8 | 8 | 0 | 0.0 % |
 | highway | 1 | B->A | 0 | 0 | 0 | n/a |
 | highway | 1 | total | 8 | 8 | 0 | 0.0 % |
@@ -184,10 +187,13 @@ Per 10 s window (only the direction with traffic; the other is 0 vs 0 everywhere
 | sample | 3 | B->A 0-10 s | 8 | 10 | -2 |
 | sample | 3 | B->A 10-20 s | 8 | 9 | -1 |
 | sample | 3 | B->A 20-30 s | 9 | 6 | +3 |
+| sample | 1 | B->A 0-10 / 10-20 / 20-30 s | 8 / 8 / 9 | 10 / 9 / 6 | -2 / -1 / +3 |
 | highway | 1 | A->B 0-10 / 10-20 / 20-28 s | 2 / 4 / 2 | 2 / 4 / 2 | 0 / 0 / 0 |
 | highway | 3 | A->B 0-10 / 10-20 / 20-28 s | 2 / 4 / 1 | 2 / 4 / 2 | 0 / 0 / -1 |
 
-**NFR-1 (total error <= 10 % on `sample`): PASS** (0.0 %), with the caveat below.
+**NFR-1 (total error <= 10 % on `sample`): PASS** (0.0 %) at step 3 and at the new default step 1, with the known issue below.
+
+Step 1 on `sample` (run after the default change): 1800 frames in 77 s (23.23 processed FPS), so NFR-2 is met (43 % of 180 s). Same 25 events as step 3, each 0.02-0.07 s earlier (no wait for the next processed frame); the van double count appears again (28.98 / 29.10 s, IoU 0.81).
 
 #### `sample`: the 0 % total hides errors that cancel out
 - **The windows disagree: -2, -1, +3.** The total is 0 only because misses early and extras late cancel out (the ADR-0012 limit that windows were added for).
@@ -195,6 +201,12 @@ Per 10 s window (only the direction with traffic; the other is 0 vs 0 everywhere
 - **1 of the extras is verified:** the white van ("DRAINAGE DIVISION") is counted twice, as `truck #539` at 29.05 s and `truck #450` at 29.20 s (`evaluate.py` listed it as a possible duplicate: IoU 0.90, 0.15 s apart). Two boxes sat on the van, both stretched down over the car in front (#438), so both box bottoms reached the line. The van's real wheels cross the line between 29.2 and 29.4 s: one real crossing, counted twice. Same problem type as M3 ("second truck box on a vehicle").
 - The other errors are **not located yet**: the hand count has no timestamps per vehicle. Close event pairs that `evaluate.py` did not flag (2.10/2.15 s, 14.60/14.65 s, 20.45/20.50 s) may be two vehicles side by side or more doubles; they need a frame-by-frame check.
 - **What this means for NFR-1:** NFR-1 is defined on the total count, so it passes (0.0 %). Counted per vehicle, the windows show at least 4 wrong events in 25 (2 missed + 2 extra, 16 %), up to 6 (24 %) if the 20.45 s event is in the right window. The 0 % is luck from cancelling errors, not proof of a 0 % error rate.
+- **Known issue (future work, not M5 scope; not investigated further):**
+  - Per-window errors on `sample`: -2 / -1 / +3 (same at steps 1 and 3).
+  - Confirmed: the van double count at 29.05 / 29.20 s (step 3; 28.98 / 29.10 s at step 1).
+  - Unchecked suspects: three close event pairs, 2.10 / 2.15 s, 14.60 / 14.65 s, 20.45 / 20.50 s (step 3 times).
+  - Likely cause: **duplicate boxes** on one vehicle, as in M3 ("second truck box on a vehicle"): the detector sometimes outputs two strongly overlapping boxes on one vehicle (often with different classes, e.g. `car` and `truck`), the tracker gives them two IDs, and both can cross the line.
+  - Candidate fix: **class-agnostic dedup in the detector adapter** (`detector.py`): drop the lower-confidence box when two boxes of any class overlap strongly (e.g. IoU > 0.7), before counting. Must be re-measured with this evaluation (windows) after the change; the 2 missed vehicles in 0-10 s are not explained by it.
 - M4 continuity: the first 20 s give the same 16 events as in M4.
 
 #### `highway`: system and recount agree at step 1
@@ -213,4 +225,4 @@ Per 10 s window (only the direction with traffic; the other is 0 vs 0 everywhere
 Why (traced with the detector/tracker on frames 711-747): a dark van on the near road.
 - Step 1: one track (#1039) on every frame from 720 to 744; its bottom-center goes x = 53 -> 645 and crosses x = 340 between frames 726 and 729.
 - Step 3: the same van is output **only in frame 726** (track #879, confidence 0.81) and in no other processed frame. The van moves ~100 px between processed frames (0.53 box heights at step 3, measured above), so the tracker never builds a lasting track, and the counter never gets two positions on both sides of the line.
-- This is the ADR-0009 caveat: on fast traffic at ~30 fps, step 3 can lose crossings. **The default was not changed** (decision for the owner, with these numbers).
+- This is the ADR-0009 caveat: on fast traffic at ~30 fps, step 3 can lose crossings. **Owner's decision after M5: default changed to step 1** (ADR-0009 amendment); `frame_step` stays configurable.
