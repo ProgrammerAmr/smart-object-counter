@@ -23,6 +23,18 @@ streamlit==1.68.0
 # Click two points on the first frame to place the counting line (MIT).
 streamlit-image-coordinates==0.4.1
 
+# HTTP API for Flutter Web (M8, v2, ADR-0011/ADR-0014), api/ only.
+# uvicorn and python-multipart are the SAME versions Streamlit 1.68.0 already
+# installs, so one venv serves both front ends (pip check clean, no version changed).
+# FastAPI: request validation, file upload, TestClient (starlette 1.10.0 comes via Streamlit).
+fastapi==0.168.1
+# ASGI server that runs the API: uvicorn api.main:app
+uvicorn==0.57.0
+# Needed by FastAPI to parse multipart file uploads (POST /videos).
+python-multipart==0.0.34
+# Tests only: FastAPI's TestClient sends requests through httpx.
+httpx==0.29.0
+
 pytest==9.2.0
 
 # Our own package, editable (ADR-0005).
