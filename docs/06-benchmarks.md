@@ -41,14 +41,14 @@ Videos are written to `data/outputs/` (gitignored, mp4v: open with VLC/mpv, not 
 | Short tracks (< 10 frames) | 35 | 35 (same frames as default) |
 | Tracks with gaps (lost, found again with the same id) | 36 | 39 |
 | Tracks that changed class name | 36 | 36 |
-| Run time incl. drawing + mp4v writing | 238 s = 5.0 FPS | 239 s = 5.0 FPS |
+| Run time, whole loop (decoding + ~5 s warm-up + tracking + drawing + mp4v writing) | 238 s = 5.0 FPS | 239 s = 5.0 FPS |
 
 What the numbers suggest (to confirm by watching):
 - **track_buffer 60 changes almost nothing here**: 2 fewer IDs, 3 more recovered gaps, and the **same 35 short tracks at the same frames**. So the short tracks are not caused by lost tracks expiring too early.
 - **27 of the 35 short tracks are labelled truck or bus, and 28 of the 35 start and end in the middle of the image** (not at the border). Hypothesis: a second, short-lived "truck" box on top of a car that already has a track (problem type 4 below), not a car losing its id. Check e.g. t = 4.95 s (ids 176 + 177 appear together), 7.55-8.63 s (several short bus tracks), 19.30 s (ids 734 + 736 together).
 - **36 tracks changed class name** (car <-> truck): matters for per-class counts in M4/M5.
 - Only 6 short tracks touch the border at both ends (cars entering/leaving); 1 is cut by the clip end.
-- Speed: 5.0 FPS for the whole loop vs 7.2 FPS for the detector alone (M2). Drawing + writing costs ~30 %.
+- Speed: 5.0 FPS for the whole loop vs 7.2 FPS for `detector.track()` alone (M2). The gap covers video decoding, the warm-up frame, drawing and writing together; they were not timed separately.
 
 **These numbers are clues for ID switches, not proof.** A short track can be a car entering or leaving the frame, a car cut by the clip start/end, or a false detection. Fewer IDs is not automatically better: it can also mean an old ID was wrongly re-attached to a different car. Only watching the video confirms a switch.
 

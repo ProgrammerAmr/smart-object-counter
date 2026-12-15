@@ -59,7 +59,7 @@ Reading the numbers (clues, not proof):
 **Decision (provisional): keep the `bytetrack.yaml` defaults.** The evidence does not justify buffer 60. `configs/bytetrack_buffer60.yaml` stays in the repo only to reproduce this comparison; the code default is unchanged.
 
 Open points for the owner's visual check (docs/06, M3, "Owner's findings"):
-- 27 of 35 short tracks are truck/bus, 28 of 35 start and end mid-image. Hypothesis: short duplicate "truck" boxes on cars that are already tracked, not ID switches. If confirmed, the lever is detection-side (e.g. a higher `new_track_thresh`, or class filtering), not `track_buffer`. Any such change gets its own before/after run first.
+- 27 of 35 short tracks are truck/bus, 28 of 35 start and end mid-image. Hypothesis: short duplicate "truck" boxes on cars that are already tracked, not ID switches. If confirmed, the levers are tracker-side (a higher `new_track_thresh`, so weak boxes do not start new tracks) or detection-side (e.g. class filtering), not `track_buffer`. Any such change gets its own before/after run first.
 - 36 tracks change class (car <-> truck): per-class counts in M4/M5 should use each track's most frequent class, not the class at the crossing frame. To decide in M4.
 - If the video shows real ID switches or swaps near where the line will go, this ADR is reopened.
 
