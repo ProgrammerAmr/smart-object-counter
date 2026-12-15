@@ -56,3 +56,21 @@ def test_write_csv_writes_the_same_text(tmp_path: Path) -> None:
     # newline="" on read too, so '\r\n' is compared as written.
     with path.open(encoding="utf-8", newline="") as f:
         assert f.read() == events_to_csv(EVENTS)
+
+
+def test_export_imports_only_stdlib_and_counter() -> None:
+    """Pure Python (CLAUDE.md rule 4/5): no cv2, numpy, ultralytics or UI code."""
+    import ast
+    import sys
+
+    path = Path(__file__).resolve().parents[1] / "src" / "counter" / "export.py"
+    allowed = set(sys.stdlib_module_names) | {"counter"}
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.Import):
+            roots = [alias.name.split(".")[0] for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            roots = [node.module.split(".")[0]]
+        else:
+            continue
+        for root in roots:
+            assert root in allowed, f"export.py imports {root!r}"
