@@ -54,6 +54,26 @@ class DetectorLike(Protocol):
     def track(self, frame: np.ndarray) -> list[TrackedObject]: ...
 
 
+def check_line(line: Line, width: int, height: int) -> None:
+    """Raise ValueError if the counting line cannot work on a width x height video.
+
+    Checked before the model is loaded, so a bad line fails in a second, not
+    after a long run (docs/02, API errors: zero-length line, line outside the frame).
+    - zero length: A == B has no direction, so no side and no crossing.
+    - outside the frame: every point must be in [0, width] x [0, height]
+      (edges included). A point outside usually means coordinates were typed
+      for another video size, or display pixels were not mapped to video pixels.
+    """
+    if line.a == line.b:
+        raise ValueError("line has zero length (A == B): choose two different points")
+    for name, point in (("A", line.a), ("B", line.b)):
+        if not (0 <= point.x <= width and 0 <= point.y <= height):
+            raise ValueError(
+                f"point {name}=({point.x:g}, {point.y:g}) is outside the frame "
+                f"(0..{width} x 0..{height})"
+            )
+
+
 @dataclass(frozen=True)
 class Stats:
     """How the run went. Frame counts below are PROCESSED frames unless named 'source'."""
@@ -104,6 +124,7 @@ def run(
       always sees every tracked object (docs/02, Confidence boundary).
     - progress: called with a fraction in [0, 1] after each processed frame,
       and with 1.0 at the end.
+    - line: must pass check_line() for this video (ValueError before any work).
     - output_path: where to write the video (default: a new temp .mp4 file).
     - max_seconds: process only the start of the video.
     - detector_factory: builds the detector; default Detector(weights, classes).
@@ -118,6 +139,7 @@ def run(
     config = counter_config if counter_config is not None else CounterConfig()
 
     info = read_info(video_path)
+    check_line(line, info.width, info.height)
     max_frames = round(max_seconds * info.fps) if max_seconds is not None else None
     n_source = (
         info.frame_count if max_frames is None else min(info.frame_count, max_frames)

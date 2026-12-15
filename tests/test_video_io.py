@@ -13,7 +13,7 @@ import imageio_ffmpeg
 import numpy as np
 import pytest
 
-from counter.video_io import H264Writer, iter_frames, read_info
+from counter.video_io import H264Writer, iter_frames, read_first_frame, read_info
 
 
 def make_video(
@@ -102,3 +102,23 @@ def test_wrong_frame_size_raises(tmp_path: Path) -> None:
         writer.write(np.zeros((48, 64, 3), np.uint8))
         with pytest.raises(ValueError):
             writer.write(np.zeros((10, 10, 3), np.uint8))
+
+
+def test_read_first_frame_returns_frame_zero(tmp_path: Path) -> None:
+    path = make_video(tmp_path / "v.mp4", n=5, size=(64, 48))
+    frame = read_first_frame(path)
+    assert frame.shape == (48, 64, 3)
+    # make_video fills frame i with brightness 20*i: frame 0 is (almost) black.
+    assert float(frame.mean()) < 5
+
+
+def test_read_first_frame_of_a_non_video_raises(tmp_path: Path) -> None:
+    fake = tmp_path / "not_a_video.mp4"
+    fake.write_text("hello, I am a text file")
+    with pytest.raises(ValueError):
+        read_first_frame(fake)
+
+
+def test_read_first_frame_of_a_missing_file_raises(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        read_first_frame(tmp_path / "nope.mp4")
