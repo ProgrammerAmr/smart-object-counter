@@ -32,6 +32,8 @@ Time = the whole `pipeline.run()` call (model load, warm-up, decoding, detection
 | sample, 20 s | 1 / 2 / 3 | M4, 2026-12-15 night (laptop on battery the whole period) | 224.1 / 118.0 / 83.7 s | 5.35 / 5.09 / 4.78 | step 1 **fails** (~336 s for 30 s), steps 2-3 pass (extrapolated) |
 | highway, 28 s (1080p) | 1 | M5, AC | 39 s | - | not judged (1080p, not 720p) |
 | sample, 30 s, twice | 1 | M7 check: `pytest -m slow` (Streamlit + API end-to-end), 2026-12-15 08:20, AC, `platform_profile` balanced, load average ~8.7 (other work running) | 159.7 s for both tests | - | consistent with ~80 s per run |
+| sample, 30 s | 1 | M7 README quick start through the API (curl), 2026-12-15 ~08:40, AC, other work running | ~81 s (poll every 5 s) | - | pass; counts 0 / 25 |
+| sample, 20 s | 1 | M7 README quick start, `run_pipeline.py`, same session | 52.4 s | 22.91 | pass (~79 s for 30 s, extrapolated); 16 events, same as M4 |
 
 **Speed varies ~4.5x between M2-M4 and M5, and the cause is unknown.** Battery alone does not explain it (an M5 run that started on battery was fast). Power profile, CPU temperature and system load were not recorded at M2-M4. If the slow condition comes back, step 1 fails NFR-2 and the user should choose step 2 or 3.
 
