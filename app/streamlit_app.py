@@ -104,7 +104,9 @@ except ValueError as exc:
 click = streamlit_image_coordinates(
     np.ascontiguousarray(preview[:, :, ::-1]),  # BGR (OpenCV) -> RGB (browser)
     width=min(PREVIEW_WIDTH, info.width),
-    key="line_click",
+    # One key per video: a new video gets a fresh component, so the last
+    # click on the PREVIOUS video can never come back and move A.
+    key=f"line_click_{state.video_path.stem}",
     image_format="JPEG",
     jpeg_quality=85,
     cursor="crosshair",

@@ -31,7 +31,7 @@ M6 adds the Streamlit UI (FR-1..3, FR-7..11) on top of `pipeline.run()`. Before 
 - **`st.cache_resource` for the model:** saves ~1 s per run, but it shares tracker state across runs and tabs (see above). Only worth it if model loading became slow.
 
 ## Trade-offs and consequences
-- One extra small dependency (MIT, ~10 KB of JS) maintained by one person (a Streamlit employee): last release 2026-08, repo active in 2026-12, 4 open issues (none confirmed on current versions). If it breaks, remove it, and the number inputs still work.
+- One extra small dependency (MIT, 20 KB frontend folder) maintained by one person (a Streamlit employee): last release 2026-08, repo active in 2026-12, 4 open issues (none confirmed on current versions). If it breaks, remove it, and the number inputs still work.
 - **M8 note:** Streamlit 1.68.0 installs `starlette==1.10.0` and `uvicorn==0.57.0` into the same venv. M8 (FastAPI) must pin versions that are compatible with these, or Streamlit and the API cannot share one venv. Check with `pip check` in M8.
 - The preview (A, B, arrow) is drawn by `annotate.draw()` at sizes made for the full video. Shown at 700 px, the arrow and the "A->B" label are small, but readable.
 - A run blocks the user's session until it ends (~75 s for 30 s of the sample at step 1). Clicking outside the form (e.g. on the frame) during a run would rerun the script and stop the run. Acceptable for a single-user demo.

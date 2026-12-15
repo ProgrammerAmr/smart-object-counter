@@ -108,7 +108,7 @@ What the numbers say:
   - Control: the M3 mp4v file fails in both (`DEMUXER_ERROR_NO_SUPPORTED_STREAMS`, `Failed to open media`).
 - Limit of this test: the sample's near carriageway is a slow queue. Fast free-flowing traffic moves further between processed frames; re-check the step on such a clip in M5.
 
-**Decision: default `frame_step = 3`** (ADR-0009) (changed to 1 in M5, ADR-0009).
+**Decision: default `frame_step = 3`** (changed to 1 in M5, ADR-0009).
 
 ## M5: accuracy against a hand count (2026-12-15)
 

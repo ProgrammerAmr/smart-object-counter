@@ -114,3 +114,9 @@ def test_end_to_end_sample_matches_m5_counts(
     csv_files = list(outputs.glob("*.csv"))
     assert len(csv_files) == 1
     assert len(csv_files[0].read_text().splitlines()) == 1 + 25  # header + events
+
+    # Requirement 5: a later rerun (any widget, the download) shows the same
+    # results and does NOT run the model again (that would add a 2nd video).
+    at.run()
+    assert {m.label: m.value for m in at.metric} == metrics
+    assert len(list(outputs.glob("*.mp4"))) == 1
