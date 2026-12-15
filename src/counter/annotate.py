@@ -171,6 +171,23 @@ def _draw_counts(img: np.ndarray, counts: Mapping[str, int]) -> None:
 # --------------------------------------------------------------------------
 
 
+def draw_timestamp(frame: np.ndarray, frame_index: int, fps: float) -> np.ndarray:
+    """Return a COPY of the frame with "frame N  t=S.SSs" in the bottom-left corner.
+
+    Used by videos a person watches to take notes (M3 tracking check, M5
+    line-only video for hand counting): a note can then point to an exact
+    frame. White text on a thicker black outline, readable on any background.
+    """
+    if fps <= 0:
+        raise ValueError(f"fps must be > 0, got {fps}")
+    out = frame.copy()
+    text = f"frame {frame_index}  t={frame_index / fps:.2f}s"
+    origin = (10, out.shape[0] - 12)
+    cv2.putText(out, text, origin, _FONT, 0.6, (0, 0, 0), 4, cv2.LINE_AA)
+    cv2.putText(out, text, origin, _FONT, 0.6, _TEXT_COLOR, 1, cv2.LINE_AA)
+    return out
+
+
 def draw(
     frame: np.ndarray,
     objects: Sequence[TrackedObject],
