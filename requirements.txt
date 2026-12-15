@@ -16,6 +16,13 @@ opencv-python==5.1.0.95
 # ffmpeg binary bundled in this package (ADR-0008). BSD-2 package, GPL ffmpeg binary.
 imageio-ffmpeg==0.8.2
 
+# UI (M6, ADR-0013). Only our direct deps are pinned; Streamlit brings its own
+# (pandas, pyarrow, starlette, uvicorn, ...).
+# Streamlit: the M6 web UI (upload, widgets, progress, video, download), app/ only.
+streamlit==1.68.0
+# Click two points on the first frame to place the counting line (MIT).
+streamlit-image-coordinates==0.4.1
+
 pytest==9.2.0
 
 # Our own package, editable (ADR-0005).
