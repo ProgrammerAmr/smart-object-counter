@@ -109,6 +109,26 @@ def read_first_frame(path: str | Path) -> np.ndarray:
     raise ValueError(f"no frame could be read from {path}")
 
 
+def encode_jpeg(frame: np.ndarray, quality: int = 90) -> bytes:
+    """Encode a BGR uint8 frame as JPEG bytes (for the API's first-frame endpoint, M8).
+
+    Lives in the core so the HTTP adapter (api/) never imports cv2 (ADR-0011).
+    quality: 0-100, higher = better and bigger (OpenCV's default is 95; 90 is
+    still sharp for drawing a line and about 30 % smaller).
+    Raises ValueError for a bad quality or a frame OpenCV cannot encode.
+    """
+    if not 0 <= quality <= 100:
+        raise ValueError(f"quality must be in 0..100, got {quality}")
+    if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3:
+        raise ValueError(
+            f"frame must be a uint8 BGR image (H, W, 3), got {frame.dtype} {frame.shape}"
+        )
+    ok, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, quality])
+    if not ok:
+        raise ValueError("OpenCV could not encode the frame as JPEG")
+    return buffer.tobytes()
+
+
 class H264Writer:
     """Write BGR frames to a browser-playable H.264 MP4 through ffmpeg.
 

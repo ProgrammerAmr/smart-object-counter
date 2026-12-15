@@ -60,6 +60,30 @@ Works offline once `data/models/yolo26n.pt` exists. To reproduce M5 in the app: 
 
 Tests: `pytest -m "not slow"` skips the end-to-end app test, which runs the real model (~75 s).
 
+## Run the API (M8, v2)
+An HTTP API for the Flutter Web app (M9). Contract: `docs/02-architecture.md` ("HTTP API for Flutter Web"); design: ADR-0011, ADR-0014. Start it **from the repo root** (so the `api` package can be imported):
+
+```bash
+cd ~/Projects/smart-object-counter
+/home/amor/venvs/smart-counter/bin/uvicorn api.main:app --port 8000
+```
+Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
+
+Example with curl (the sample clip, the M5 line, first 30 s):
+```bash
+curl -F "file=@data/sample.mp4" http://localhost:8000/videos                   # -> {"video_id": "...", "width": 1280, ...}
+curl -o first.jpg http://localhost:8000/videos/<video_id>/first-frame
+curl -H "Content-Type: application/json" \
+     -d '{"line": {"a": {"x": 200, "y": 560}, "b": {"x": 1080, "y": 560}}, "frame_step": 1, "max_seconds": 30}' \
+     http://localhost:8000/videos/<video_id>/jobs                               # -> {"job_id": "..."}
+curl http://localhost:8000/jobs/<job_id>                                       # poll until "status": "completed"
+curl -o counted.mp4 http://localhost:8000/jobs/<job_id>/video
+curl -o events.csv  http://localhost:8000/jobs/<job_id>/events.csv
+```
+- One job at a time (a second one gets 409 until the first ends). Files go to `data/jobs/` (never deleted automatically); job records live in memory and are lost when the server stops.
+- CORS allows only `http://localhost:8080` (Flutter's dev server). `curl` and `/docs` are not affected.
+- Tests: `pytest tests/test_api.py -m "not slow"` (fake detector, seconds); `-m slow` runs the real model through HTTP (~1.5 min).
+
 ## Measure accuracy against a hand count (M5)
 1. `scripts/render_line_only.py eval/ground_truth/sample.json` writes a video with only the line, the arrow and a timestamp.
 2. Count by hand with the guide in `eval/README.md` and fill in the JSON.
