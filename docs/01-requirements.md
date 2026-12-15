@@ -67,6 +67,17 @@ Primary use case UC-1: "Count objects crossing a line in a recorded video."
 Live camera, multiple lines or polygon zones, segmentation, speed estimation,
 custom-trained models, user accounts, databases, cloud deployment.
 
+## 5a. v2 (optional): Flutter Web front end
+
+Optional portfolio extension (ADR-0011, milestones M8-M9). **Not required for the university submission.**
+Streamlit (M6) stays the MVP and the primary demo, and the Streamlit path must keep working unchanged.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| V2-1 | A Flutter Web app offers the Streamlit features through the HTTP API (docs/02): upload a video, show the first frame, draw the line, pick classes, set `frame_step`, start, show progress, play the annotated video, show counts, download the CSV. | Could |
+| V2-2 | Flutter talks to Python only through the API. No CV or counting logic in Flutter or in the API. | Must (if v2 is built) |
+| V2-3 | Runs locally: Flutter Web in Chrome on Ubuntu, API on the same laptop. No hosting. | Must (if v2 is built) |
+
 ## 6. Constraints
 
 - Team of ~5 students with other commitments; every member must be able to explain the system.
