@@ -1,6 +1,6 @@
-# ADR-0009: Process every 3rd frame by default (frame_step = 3)
+# ADR-0009: Default frame step: every frame (frame_step = 1); was 3 in M4
 
-- Status: accepted (M4, 2026-12-15)
+- Status: accepted, **amended in M5** (2026-12-15): default changed from 3 to 1. The M4 text below is kept as history; the amendment is at the end.
 - Date: 2026-12-15
 
 ## Context
@@ -33,7 +33,15 @@ Why 3 and not 2: step 2 meets NFR-2 by only 3 s on this laptop, with a 20 s extr
 - On a 30 fps video, step 3 = 10 processed fps: vehicles move twice as far per processed frame as in this test. Measure on fast traffic and on 30 fps clips in M5; lower the step if crossings are missed.
 - The output video is choppier (20 fps for a 60 fps source); fine for checking counts.
 
-## Note (M5, 2026-12-15): two findings against this decision
-- **Speed:** the same commands now run about 4.5x faster than in M4 (cause unknown; not battery alone, docs/06 "Speed re-check"). Today step 1 would take ~81 s for 30 s of video and pass NFR-2 easily.
-- **Fast traffic:** on the 29.97 fps clip `highway`, step 3 missed 1 of the 8 hand-counted crossings, while step 1 found all 8 (docs/06, M5): the tracker lost a fast van between processed frames.
-The decision is **not** changed here: the default stays 3 until the owner reviews these numbers.
+## Amendment (M5, 2026-12-15): default changed to 1
+**Decision:** `DEFAULT_FRAME_STEP = 1` (every frame). `frame_step` stays a parameter of `pipeline.run()` and `--step` in the scripts, so a user can still choose 2 or 3 for speed.
+
+**Why** (docs/06, M5):
+- **Step 3 loses fast vehicles.** On the 29.97 fps clip `highway`, step 1 matched the hand count 8/8 (every 10 s window). Step 3 found 7/8: it missed a dark van at 24.46 s. The van moves ~100 px between processed frames at step 3, the tracker output it in only one processed frame, so the counter never saw it on both sides of the line. This is the risk the M4 text above named ("lower the step if crossings are missed").
+- **Step 1 now meets NFR-2.** The same commands now run ~4.5x faster than in M4. Measured: 20 s of `sample` at step 1 in 53.8 s (22.3 processed FPS) -> ~81 s for 30 s, 45 % of the 180 s budget; `highway` 28 s at step 1 in 39 s. Step 1 on `sample`, 30 s: 77 s (23.2 processed FPS, 43 % of the budget), counts 25 vs hand count 25, NFR-1 PASS.
+
+**Trade-offs and what to watch:**
+- **The speed gain has no known cause** (docs/06 "Speed re-check"). Under the M4 conditions (~5 FPS) step 1 took 224 s for 20 s and would **fail NFR-2** (~336 s for 30 s). If the slow condition comes back, step 1 fails NFR-2 and the user must pick step 2 or 3. Every new speed number should note AC/battery, power profile and system load.
+- Counting parameters count processed frames, so at step 1 on a 60 fps video they cover less time: `confirm_frames` 2 = 33 ms, `forget_after_frames` 60 = 1 s, ByteTrack `track_buffer` 30 = 0.5 s. `check_forget_after()` still holds (60 > 30). M4 showed the same 16 events at steps 1, 2 and 3 on `sample`, so the shorter times did not change counts there.
+- The output video is now as smooth as the source (all frames), and bigger.
+- Later option (not done): choose the step from the video's fps (e.g. aim for ~20-30 processed fps).

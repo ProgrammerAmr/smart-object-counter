@@ -36,8 +36,9 @@ from counter.track_stats import TrackSummary, summarize_tracks
 from counter.types import CrossingEvent, Line, TrackedObject
 from counter.video_io import H264Writer, iter_frames, read_info
 
-# Measured choice, see ADR-0009 and docs/06 (M4).
-DEFAULT_FRAME_STEP = 3
+# Measured choice, see ADR-0009 and docs/06 (M4, M5): every frame. Step 3 lost a
+# fast vehicle on a 30 fps clip in M5. Callers can still pass a bigger step.
+DEFAULT_FRAME_STEP = 1
 
 # Editable install (ADR-0005): src/counter/pipeline.py -> repo root is parents[2].
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[2] / "data" / "models" / "yolo26n.pt"

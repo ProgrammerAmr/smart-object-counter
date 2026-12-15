@@ -37,7 +37,7 @@ The first run downloads `yolo26n.pt` to `data/models/` (gitignored). Measured sp
     --line 200,560,1080,560 --seconds 20
 ```
 - `--line x1,y1,x2,y2`: the counting segment from A to B, in pixels of the original video. The video shows an arrow: a crossing in the arrow's direction is `A->B`, the other way is `B->A`.
-- `--step N`: process every Nth frame (default 3, ADR-0009). `--classes car,truck` limits the classes. `--seconds` processes only the start.
+- `--step N`: process every Nth frame (default 1 = every frame, ADR-0009; 2 or 3 is faster but can miss fast vehicles). `--classes car,truck` limits the classes. `--seconds` processes only the start.
 - `--csv PATH`: also write the crossing events as CSV (`frame_index,time_s,track_id,class_name,direction`; class = the track's majority class).
 - Output: an H.264 MP4 in `data/outputs/` that plays in Chrome and Firefox (ADR-0008), plus a printed report (counts per direction and class, events, track stats, possible duplicates).
 

@@ -50,5 +50,5 @@ Each one can come back only for a concrete requirement.
 - The core does not change for v2, except possibly one small helper in M8 for the first-frame JPEG, so `api/` never imports `cv2` (docs/03, M8).
 - M8 adds dependencies, pinned only when M8 starts: `fastapi`, `uvicorn`, `python-multipart` (file uploads), `httpx` (needed by `TestClient`).
 - Two front ends means two places that call the core. The Streamlit path must keep working; its tests are not changed by v2.
-- The counting logic is reused as it is: ADR-0004 (types), ADR-0008 (H.264 output), ADR-0009 (`frame_step` default 3), ADR-0010 (final classes only after the run, so counts only when `completed`).
+- The counting logic is reused as it is: ADR-0004 (types), ADR-0008 (H.264 output), ADR-0009 (`frame_step` default 1, changed from 3 in M5), ADR-0010 (final classes only after the run, so counts only when `completed`).
 - AGPL-3.0 (ADR-0006): an HTTP service is exactly the case section 13 talks about. On localhost the only user is the owner; any hosting needs the "Source code" link in the Flutter UI too.

@@ -62,7 +62,7 @@ Consequence: a crossing can be counted for a box that is hidden on screen at tha
 | GET | /jobs/{id}/video | H.264 MP4 (ADR-0008) |
 | GET | /jobs/{id}/events.csv | CSV in the format of M5's export (FR-9) |
 
-- Body fields match `pipeline.run()`: `line` = `{"a": {"x", "y"}, "b": {"x", "y"}}` (`Line`/`Point`, floats); `classes` = list of COCO class **ids** (int, default `[2, 3, 5, 7]` = `VEHICLE_CLASSES`); `frame_step` = int >= 1, default 3 (ADR-0009). `display_conf` is not exposed in v2 (stays 0.0).
+- Body fields match `pipeline.run()`: `line` = `{"a": {"x", "y"}, "b": {"x", "y"}}` (`Line`/`Point`, floats); `classes` = list of COCO class **ids** (int, default `[2, 3, 5, 7]` = `VEHICLE_CLASSES`); `frame_step` = int >= 1, default 1 (ADR-0009). `display_conf` is not exposed in v2 (stays 0.0).
 - `status`: `running` | `completed` | `failed`. `progress`: fraction 0.0-1.0, the value of `run()`'s progress callback (never 0-100).
 - `progress` reaches 1.0 a moment before the job is done (stats are computed after it): clients wait for `status == "completed"`.
 - `counts` = `Counts`: `{"by_direction": {"A->B": n, "B->A": n}, "by_class": {name: {"A->B": n, "B->A": n}}, "total": n}`. Only when `completed`: final classes come from the majority vote at the end (ADR-0010). No intermediate counts.

@@ -24,6 +24,6 @@ NFR-1 asks for a count error <= 10 % on an easy clip. To measure it we need a gr
 ## Trade-offs and consequences
 - Errors that cancel **inside** one window stay hidden (1 missed + 1 extra in 0-10 s = 0). Shorter windows reduce this but make counting slower.
 - **Event time = confirmation time**: the system emits an event a few processed frames after the wheels cross (`confirm_frames`). A vehicle crossing at 9.9 s may land in the next window. `evaluate.py` lists events less than 0.5 s from a window edge, so such a `+1 / -1` pair can be recognised.
-- **Clip end**: the system processes frames up to `seconds` (at step 3, the last one is up to 2 source frames earlier). A vehicle crossing in the last fraction of a second may be counted by the person but not confirmed by the system. The guide asks the person to note such crossings in `unclear_s`.
+- **Clip end**: the system processes frames up to `seconds` (at step N, the last one is up to N - 1 source frames earlier). A vehicle crossing in the last fraction of a second may be counted by the person but not confirmed by the system. The guide asks the person to note such crossings in `unclear_s`.
 - One person, one count: human counts have errors too. The guide asks for a second count (or a teammate's).
 - % error is undefined when the truth is 0 (shown as "n/a"); NFR-1 cannot pass on a clip with no vehicles.
