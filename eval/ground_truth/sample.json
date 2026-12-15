@@ -1,0 +1,16 @@
+{
+  "clip": "sample",
+  "video_file": "data/sample.mp4",
+  "source_url": "https://www.pexels.com/video/traffic-flow-in-the-highway-2103099/",
+  "seconds": 30,
+  "nfr1_target": true,
+  "line": {"a": {"x": 200, "y": 560}, "b": {"x": 1080, "y": 560}},
+  "counts": {"A->B": 0, "B->A": 25},
+  "window_s": 10,
+  "windows": {"A->B": [0, 0, 0], "B->A": [10, 9, 6]},
+  "counts_by_class": null,
+  "unclear_s": [],
+  "counted_by": "Amr",
+  "counted_on": "2026-12-15"
+}
+  

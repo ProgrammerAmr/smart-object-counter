@@ -1,0 +1,15 @@
+{
+  "clip": "highway",
+  "video_file": "data/clip2_download/highway_heavy.mp4",
+  "source_url": "https://www.pexels.com/video/highway-with-heavy-traffic-11014949/",
+  "seconds": 28,
+  "nfr1_target": false,
+  "line": {"a": {"x": 340, "y": 720}, "b": {"x": 340, "y": 1075}},
+  "counts": {"A->B": 8, "B->A": 0},
+  "window_s": 10,
+  "windows": {"A->B": [2, 4, 2], "B->A": [0, 0, 0]},
+  "counts_by_class": null,
+  "unclear_s": [],
+  "counted_by": "Amr",
+  "counted_on": "2026-12-15"
+}

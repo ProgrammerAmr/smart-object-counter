@@ -2,6 +2,7 @@
 
 Usage (from the repo root):
     python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --seconds 20
+    python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --csv data/outputs/events.csv
 
 The line goes from A=(x1, y1) to B=(x2, y2) in pixels of the original video.
 "A->B" means crossing from the side the arrow starts on to the side it points
@@ -13,6 +14,7 @@ import argparse
 from pathlib import Path
 
 from counter.counting import CounterConfig
+from counter.export import write_csv
 from counter.pipeline import DEFAULT_FRAME_STEP, DEFAULT_WEIGHTS, Result, run
 from counter.types import Line, Point
 
@@ -74,6 +76,9 @@ def main() -> None:
         default=None,
         help="default: data/outputs/counted_<video>_step<N>.mp4",
     )
+    parser.add_argument(
+        "--csv", type=Path, default=None, help="also write the events to this CSV file"
+    )
     args = parser.parse_args()
 
     out = args.out or OUTPUT_DIR / f"counted_{args.video.stem}_step{args.step}.mp4"
@@ -98,6 +103,8 @@ def main() -> None:
         max_seconds=args.seconds,
     )
     report(args, result)
+    if args.csv is not None:
+        print(f"\nevents CSV       : {write_csv(result.events, args.csv)}")
 
 
 def report(args: argparse.Namespace, result: Result) -> None:

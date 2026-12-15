@@ -14,7 +14,8 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
                                                    |-- events     majority class, counts, duplicate clues
                                                    |-- counting   LineCounter (pure logic, no CV libs)
                                                    |-- annotate   draw boxes, IDs, line, counters
-                                                   `-- export     events -> CSV
+                                                   |-- export     events -> CSV
+                                                   `-- evaluation events vs hand count (M5, scripts only)
 ```
 
 ## Modules
@@ -26,7 +27,8 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 | `video_io.py` | Read frames (OpenCV, with `step`); write browser-playable H.264 mp4 through imageio-ffmpeg's ffmpeg (ADR-0008) | path | `(frame_index, frame)` / file |
 | `events.py` | After the run: majority class per track (ADR-0010), counts from events, possible-duplicate clues (pure Python) | events, class votes, boxes | events, `Counts`, `DuplicatePair`s |
 | `annotate.py` | Draw overlay on a copy; applies `display_conf` (only place) | frame, objects, display_conf, line, counts | new frame |
-| `export.py` | Events to CSV | events | csv bytes |
+| `export.py` | Events to CSV (FR-9; stdlib `csv`) | events | CSV text (`frame_index,time_s,track_id,class_name,direction`, `time_s` with 3 decimals) |
+| `evaluation.py` | M5: load a hand-counted ground truth (JSON), compare it with the events per direction / class / 10 s window, NFR-1 verdict (pure Python, ADR-0012) | events, ground-truth file | `Report` rows (system, truth, signed error, %) |
 | `track_stats.py` | Track length / gap / class-change statistics to spot tracker problems (M3, reused for M5 evaluation; pure Python) | per frame: list of `TrackedObject` | `TrackSummary` per ID, `LengthStats` |
 | `pipeline.py` | Wire everything, report progress through a callback (no streamlit) | video path, line, classes, frame_step, display_conf, counter_config | `Result(events, counts, output_video, stats)` |
 | `app/streamlit_app.py` | UI only | user actions | calls `pipeline.run` |
@@ -60,7 +62,7 @@ Consequence: a crossing can be counted for a box that is hidden on screen at tha
 | GET | /jobs/{id}/video | H.264 MP4 (ADR-0008) |
 | GET | /jobs/{id}/events.csv | CSV in the format of M5's export (FR-9) |
 
-- Body fields match `pipeline.run()`: `line` = `{"a": {"x", "y"}, "b": {"x", "y"}}` (`Line`/`Point`, floats); `classes` = list of COCO class **ids** (int, default `[2, 3, 5, 7]` = `VEHICLE_CLASSES`); `frame_step` = int >= 1, default 3 (ADR-0009). `display_conf` is not exposed in v2 (stays 0.0).
+- Body fields match `pipeline.run()`: `line` = `{"a": {"x", "y"}, "b": {"x", "y"}}` (`Line`/`Point`, floats); `classes` = list of COCO class **ids** (int, default `[2, 3, 5, 7]` = `VEHICLE_CLASSES`); `frame_step` = int >= 1, default 1 (ADR-0009). `display_conf` is not exposed in v2 (stays 0.0).
 - `status`: `running` | `completed` | `failed`. `progress`: fraction 0.0-1.0, the value of `run()`'s progress callback (never 0-100).
 - `progress` reaches 1.0 a moment before the job is done (stats are computed after it): clients wait for `status == "completed"`.
 - `counts` = `Counts`: `{"by_direction": {"A->B": n, "B->A": n}, "by_class": {name: {"A->B": n, "B->A": n}}, "total": n}`. Only when `completed`: final classes come from the majority vote at the end (ADR-0010). No intermediate counts.

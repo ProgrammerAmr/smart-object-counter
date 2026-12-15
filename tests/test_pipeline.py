@@ -16,6 +16,7 @@ import numpy as np
 import pytest
 
 from counter.counting import CounterConfig
+from counter.export import events_to_csv
 from counter.pipeline import run
 from counter.types import Line, Point, TrackedObject
 from counter.video_io import H264Writer, read_info
@@ -97,6 +98,17 @@ def test_counts_one_crossing_with_majority_class(video: Path, tmp_path: Path) ->
     assert result.counts.total == 1
     assert result.counts.by_direction == {"A->B": 0, "B->A": 1}
     assert result.counts.by_class == {"car": {"A->B": 0, "B->A": 1}}
+
+
+def test_csv_of_a_run_has_the_majority_class(video: Path, tmp_path: Path) -> None:
+    # The event is emitted at frame 7, where the detector says "truck";
+    # the CSV must show the track's final class (ADR-0010).
+    result = run_fake(video, tmp_path)
+    lines = events_to_csv(result.events).splitlines()
+    assert lines == [
+        "frame_index,time_s,track_id,class_name,direction",
+        "7,0.700,1,car,B->A",
+    ]
 
 
 def test_output_video_has_every_processed_frame(video: Path, tmp_path: Path) -> None:

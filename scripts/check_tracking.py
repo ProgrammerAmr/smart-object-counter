@@ -18,7 +18,7 @@ from pathlib import Path
 
 import cv2
 
-from counter.annotate import draw
+from counter.annotate import draw, draw_timestamp
 from counter.counting import CounterConfig, check_forget_after
 from counter.detector import Detector
 from counter.track_stats import length_stats, summarize_tracks, touches_border
@@ -28,26 +28,6 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_WEIGHTS = REPO_ROOT / "data" / "models" / "yolo26n.pt"
 OUTPUT_DIR = REPO_ROOT / "data" / "outputs"
 SHORT_BELOW = 10  # tracks seen in fewer processed frames than this are "short"
-
-
-def stamp(frame, frame_index: int, fps: float) -> None:
-    """Frame number and time in the bottom-left corner (in place), so notes
-    taken while watching can point to an exact frame."""
-    text = f"frame {frame_index}  t={frame_index / fps:.2f}s"
-    y = frame.shape[0] - 12
-    cv2.putText(
-        frame, text, (10, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 4, cv2.LINE_AA
-    )
-    cv2.putText(
-        frame,
-        text,
-        (10, y),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.6,
-        (255, 255, 255),
-        1,
-        cv2.LINE_AA,
-    )
 
 
 def main() -> None:
@@ -112,8 +92,7 @@ def main() -> None:
         annotated = draw(
             frame, objects
         )  # display_conf=0: show everything the tracker keeps
-        stamp(annotated, index, fps)
-        writer.write(annotated)
+        writer.write(draw_timestamp(annotated, index, fps))
 
         if index % 120 == 0:
             print(f"  frame {index}/{n_frames} ({time.perf_counter() - start:.0f} s)")

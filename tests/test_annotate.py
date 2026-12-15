@@ -7,7 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from counter.annotate import color_for_id, direction_arrow, draw, visible_objects
+from counter.annotate import (
+    color_for_id,
+    direction_arrow,
+    draw,
+    draw_timestamp,
+    visible_objects,
+)
 from counter.counting import signed_distance
 from counter.types import Line, Point, TrackedObject
 
@@ -164,3 +170,17 @@ def test_annotate_imports_only_stdlib_cv2_numpy_and_counter() -> None:
             continue
         for root in roots:
             assert root in allowed, f"annotate.py imports {root!r}"
+
+
+def test_draw_timestamp_draws_bottom_left_on_a_copy() -> None:
+    frame = blank()
+    out = draw_timestamp(frame, 150, 60.0)
+    assert not frame.any()  # input unchanged
+    assert out.shape == frame.shape
+    assert out[H - 40 :, :300].any()  # text in the bottom-left corner
+    assert not out[: H - 40].any()  # nothing anywhere else
+
+
+def test_draw_timestamp_rejects_bad_fps() -> None:
+    with pytest.raises(ValueError):
+        draw_timestamp(blank(), 0, 0.0)
