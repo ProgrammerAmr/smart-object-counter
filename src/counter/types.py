@@ -10,6 +10,10 @@ from typing import Literal
 
 # Direction of a crossing. A->B means from side "+" to side "-" (docs/05 §2).
 Direction = Literal["A->B", "B->A"]
+DIRECTIONS: tuple[Direction, ...] = ("A->B", "B->A")
+
+# A box in pixels: (x1, y1, x2, y2) = top-left and bottom-right corners.
+Box = tuple[float, float, float, float]
 
 # A confirmed side of the line. The buffer zone is never stored as a side.
 Side = Literal["+", "-"]

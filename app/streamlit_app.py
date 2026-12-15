@@ -20,7 +20,6 @@ import numpy as np
 import streamlit as st
 from streamlit_image_coordinates import streamlit_image_coordinates
 from ui_helpers import (
-    CLASS_NAMES,
     ProgressMeter,
     add_click,
     class_rows,
@@ -32,6 +31,7 @@ from ui_helpers import (
 )
 
 from counter.annotate import draw
+from counter.constants import VEHICLE_CLASS_NAMES as CLASS_NAMES
 from counter.pipeline import DEFAULT_FRAME_STEP, DEFAULT_WEIGHTS, check_line
 from counter.types import Line, Point
 from counter.video_io import read_first_frame, read_info

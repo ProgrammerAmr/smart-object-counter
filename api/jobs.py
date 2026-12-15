@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import BinaryIO
 
-from counter.detector import VEHICLE_CLASSES
+from counter.constants import VEHICLE_CLASS_NAMES, VEHICLE_CLASSES, check_video_name
 from counter.events import Counts
 from counter.export import write_csv
 from counter.pipeline import DetectorLike, check_line, run
@@ -32,10 +32,6 @@ from counter.types import Line
 from counter.video_io import VideoInfo, read_first_frame, read_info
 
 logger = logging.getLogger(__name__)
-
-# FR-1: MP4 only. ".mpeg4" is the same container (same rule as the Streamlit app).
-ALLOWED_SUFFIXES = (".mp4", ".mpeg4")
-
 
 class JobBusyError(Exception):
     """A job is already running (one job at a time)."""
@@ -90,7 +86,7 @@ def check_job_input(
     if unknown:
         raise ValueError(
             f"unknown class ids {unknown}: allowed are {list(VEHICLE_CLASSES)} "
-            "(car, motorcycle, bus, truck)"
+            f"({', '.join(VEHICLE_CLASS_NAMES.values())})"
         )
     if frame_step < 1:
         raise ValueError(f"frame_step must be >= 1, got {frame_step}")
@@ -128,8 +124,7 @@ class JobManager:
         the file system. A file that is empty or that OpenCV cannot read is
         deleted again and ValueError is raised (-> HTTP 400).
         """
-        if Path(filename).suffix.lower() not in ALLOWED_SUFFIXES:
-            raise ValueError(f"{filename!r} is not an MP4 file (allowed: .mp4, .mpeg4)")
+        check_video_name(filename)  # counter.constants: same rule as the Streamlit app
         video_id = uuid.uuid4().hex
         self.uploads_dir.mkdir(parents=True, exist_ok=True)
         path = self.uploads_dir / f"{video_id}.mp4"

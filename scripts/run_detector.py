@@ -1,7 +1,7 @@
 """M2 check: run the detector on the first N frames of a video, print what it
 finds, and measure the speed on this machine (CPU).
 
-Usage (from anywhere):
+Usage (from the repo root, with the venv's python):
     python scripts/run_detector.py data/sample.mp4 --frames 100
 
 Weights are downloaded once to data/models/ (gitignored).
@@ -16,9 +16,9 @@ import torch
 
 from counter.counting import CounterConfig, check_forget_after
 from counter.detector import Detector
+from counter.pipeline import DEFAULT_WEIGHTS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_WEIGHTS = REPO_ROOT / "data" / "models" / "yolo26n.pt"
 
 
 def main() -> None:

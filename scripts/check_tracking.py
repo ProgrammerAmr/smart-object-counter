@@ -1,14 +1,14 @@
 """M3 check: run the tracker on the start of a video, save an annotated video
 to watch, and print track statistics that hint at ID switches.
 
-Usage (from the repo root):
+Usage (from the repo root, with the venv's python):
     python scripts/check_tracking.py data/sample.mp4 --seconds 20
     python scripts/check_tracking.py data/sample.mp4 --seconds 20 \
         --tracker configs/bytetrack_buffer60.yaml
 
 The video is written with OpenCV's mp4v codec: fine for local players (VLC,
-mpv), usually NOT playable in a browser. Browser-playable H.264 is M4.
-Every frame is processed (no frame skipping; that is M4 too).
+mpv), usually NOT playable in a browser. For a browser-playable H.264 video
+with counting, use scripts/run_pipeline.py. Every frame is processed (no --step).
 """
 
 import argparse
@@ -21,11 +21,11 @@ import cv2
 from counter.annotate import draw, draw_timestamp
 from counter.counting import CounterConfig, check_forget_after
 from counter.detector import Detector
+from counter.pipeline import DEFAULT_WEIGHTS
 from counter.track_stats import length_stats, summarize_tracks, touches_border
 from counter.types import TrackedObject
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_WEIGHTS = REPO_ROOT / "data" / "models" / "yolo26n.pt"
 OUTPUT_DIR = REPO_ROOT / "data" / "outputs"
 SHORT_BELOW = 10  # tracks seen in fewer processed frames than this are "short"
 

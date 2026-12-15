@@ -5,7 +5,7 @@ using it to test frame skipping (ADR-0009 caveat). Prints per-track speed
 statistics in px/s and in box heights per second, and what that means per
 processed frame at a given step.
 
-Usage (from the repo root):
+Usage (from the repo root, with the venv's python):
     python scripts/measure_motion.py data/sample.mp4 --seconds 10
 """
 

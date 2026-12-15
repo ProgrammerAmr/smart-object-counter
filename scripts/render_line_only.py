@@ -7,7 +7,7 @@ system's output (ADR-0012).
 The line and the seconds come from the ground-truth JSON, never from the
 command line, so the person counts exactly the line that evaluate.py checks.
 
-Usage (from the repo root):
+Usage (from the repo root, with the venv's python):
     python scripts/render_line_only.py eval/ground_truth/sample.json
 Then follow the counting guide in eval/README.md.
 """

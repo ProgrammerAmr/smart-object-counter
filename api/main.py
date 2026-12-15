@@ -21,7 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from counter.detector import VEHICLE_CLASSES
+from counter.constants import VEHICLE_CLASSES
 from counter.pipeline import DEFAULT_FRAME_STEP, DetectorLike
 from counter.types import Line, Point
 from counter.video_io import encode_jpeg, read_first_frame
