@@ -9,11 +9,18 @@ import re
 import subprocess
 from pathlib import Path
 
+import cv2
 import imageio_ffmpeg
 import numpy as np
 import pytest
 
-from counter.video_io import H264Writer, iter_frames, read_first_frame, read_info
+from counter.video_io import (
+    H264Writer,
+    encode_jpeg,
+    iter_frames,
+    read_first_frame,
+    read_info,
+)
 
 
 def make_video(
@@ -63,7 +70,9 @@ def test_round_trip_keeps_frame_count_size_and_order(tmp_path: Path) -> None:
     assert [i for i, _ in frames] == list(range(10))
     for i, frame in frames:
         assert frame.shape == (48, 64, 3)
-        assert abs(float(frame.mean()) - 20 * i) < 8  # lossy (YUV conversion), but frames are 20 apart
+        assert (
+            abs(float(frame.mean()) - 20 * i) < 8
+        )  # lossy (YUV conversion), but frames are 20 apart
 
 
 def test_odd_size_is_padded_not_resized(tmp_path: Path) -> None:
@@ -122,3 +131,27 @@ def test_read_first_frame_of_a_non_video_raises(tmp_path: Path) -> None:
 def test_read_first_frame_of_a_missing_file_raises(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         read_first_frame(tmp_path / "nope.mp4")
+
+
+def test_encode_jpeg_round_trip_keeps_size_and_brightness() -> None:
+    frame = np.full((48, 64, 3), 120, dtype=np.uint8)
+    data = encode_jpeg(frame)
+    assert data[:2] == b"\xff\xd8"  # JPEG files start with the SOI marker FF D8
+    decoded = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    assert decoded.shape == (48, 64, 3)
+    assert abs(float(decoded.mean()) - 120) < 3  # lossy, but a flat image stays flat
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [np.zeros((48, 64), np.uint8), np.zeros((48, 64, 3), np.float32)],
+    ids=["grayscale", "float"],
+)
+def test_encode_jpeg_rejects_non_bgr_uint8(bad: np.ndarray) -> None:
+    with pytest.raises(ValueError):
+        encode_jpeg(bad)
+
+
+def test_encode_jpeg_rejects_bad_quality() -> None:
+    with pytest.raises(ValueError):
+        encode_jpeg(np.zeros((8, 8, 3), np.uint8), quality=101)
