@@ -18,3 +18,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# app/ is not a package: `streamlit run app/streamlit_app.py` puts app/ on
+# sys.path, so the app does `import ui_helpers`. Tests do the same.
+pythonpath = ["app"]
+markers = ["slow: needs the real YOLO model and data/sample.mp4 (deselect with -m 'not slow')"]
