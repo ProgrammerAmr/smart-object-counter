@@ -61,13 +61,9 @@ Watch at 0.25–0.5x speed. Jump first to the short tracks listed above (the fra
 5. **Class flicker**: the same id changes label (car <-> truck). Matters for per-class counts.
 6. **Where it fails**: far/small cars (top of the image) vs near cars. This tells us where to put the counting line in M4.
 
-### Owner's findings (fill in)
-Watched by: ______  Date: ______  Video(s): ______
+### Owner's findings 
+Watched by: Me (Amr)  
 
-| time (s) | frame | track id(s) | problem type (1–6) | default or buffer60 | notes |
-|---|---|---|---|---|---|
-| | | | | | |
-
-Totals per type (default / buffer60): 1: _ / _ · 2: _ / _ · 3: _ / _ · 4: _ / _ · 5: _ / _
-
+| ~0.55  (s) | #9 → #62 (van) | 1 + 5 | far region, dense traffic; class bus↔truck with ID change |
+| ~t (s) | #13 → #71 (car) | 1 | same region |
 Conclusion (which config, and why): ______
