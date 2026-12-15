@@ -4,15 +4,17 @@
 Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -> outputs.
 
 ```
- Streamlit UI (app/)            CV core (src/counter/)
- upload, draw line,    ---->    pipeline.run(video, line, classes, frame_step, display_conf, ...)
- pick classes, show             |
- results, download              |-- video_io   read frames, write H.264 video
-                                |-- detector   YOLO + tracker -> tracked detections
-                                |-- events     majority class, counts, duplicate clues
-                                |-- counting   LineCounter (pure logic, no CV libs)
-                                |-- annotate   draw boxes, IDs, line, counters
-                                `-- export     events -> CSV
+ Streamlit UI (app/) ------------- import ------------+
+ upload, draw line, classes, results, CSV             |
+                                                      v
+ Flutter Web (v2) --HTTP--> FastAPI (api/, v2) --> CV core (src/counter/)
+ (flutter_app/)             adapter, no CV logic   pipeline.run(video, line, classes, frame_step, display_conf, ...)
+                                                   |-- video_io   read frames, write H.264 video
+                                                   |-- detector   YOLO + tracker -> tracked detections
+                                                   |-- events     majority class, counts, duplicate clues
+                                                   |-- counting   LineCounter (pure logic, no CV libs)
+                                                   |-- annotate   draw boxes, IDs, line, counters
+                                                   `-- export     events -> CSV
 ```
 
 ## Modules
@@ -28,6 +30,7 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 | `track_stats.py` | Track length / gap / class-change statistics to spot tracker problems (M3, reused for M5 evaluation; pure Python) | per frame: list of `TrackedObject` | `TrackSummary` per ID, `LengthStats` |
 | `pipeline.py` | Wire everything, report progress through a callback (no streamlit) | video path, line, classes, frame_step, display_conf, counter_config | `Result(events, counts, output_video, stats)` |
 | `app/streamlit_app.py` | UI only | user actions | calls `pipeline.run` |
+| `api/` (v2, M8) | HTTP adapter for Flutter, no CV logic (ADR-0011) | HTTP requests | calls `pipeline.run` |
 
 ## Counting logic (the part to master)
 Full spec: `docs/05-counting-algorithm.md`. Decisions: ADR-0003 (event-based with hysteresis and debounce), ADR-0004 (counting consumes plain `TrackedObject`s, only `detector.py` imports ultralytics). Tracking background: `docs/04-tracking-concepts.md`.
@@ -47,6 +50,25 @@ Consequence: a crossing can be counted for a box that is hidden on screen at tha
 - The output video contains only processed frames, written at `fps / N`, so it lasts as long as the source. Copying the skipped frames would show boxes lagging behind the cars.
 - Live counts drawn on the video: A->B, B->A and total only. Per-class counts are final only after the run (majority vote, ADR-0010), so they are in `Result.counts`, not in the video.
 
+## HTTP API for Flutter Web (v2, M8; ADR-0011)
+| Method | Endpoint | Returns |
+|---|---|---|
+| POST | /videos | `{video_id, width, height, fps}` (from `video_io.read_info`) |
+| GET | /videos/{id}/first-frame | JPEG |
+| POST | /videos/{id}/jobs | `{job_id}`; body `{line, classes, frame_step}` |
+| GET | /jobs/{id} | `{status, progress}`; + `counts` when `completed`; + `error` when `failed` |
+| GET | /jobs/{id}/video | H.264 MP4 (ADR-0008) |
+| GET | /jobs/{id}/events.csv | CSV in the format of M5's export (FR-9) |
+
+- Body fields match `pipeline.run()`: `line` = `{"a": {"x", "y"}, "b": {"x", "y"}}` (`Line`/`Point`, floats); `classes` = list of COCO class **ids** (int, default `[2, 3, 5, 7]` = `VEHICLE_CLASSES`); `frame_step` = int >= 1, default 3 (ADR-0009). `display_conf` is not exposed in v2 (stays 0.0).
+- `status`: `running` | `completed` | `failed`. `progress`: fraction 0.0-1.0, the value of `run()`'s progress callback (never 0-100).
+- `progress` reaches 1.0 a moment before the job is done (stats are computed after it): clients wait for `status == "completed"`.
+- `counts` = `Counts`: `{"by_direction": {"A->B": n, "B->A": n}, "by_class": {name: {"A->B": n, "B->A": n}}, "total": n}`. Only when `completed`: final classes come from the majority vote at the end (ADR-0010). No intermediate counts.
+- Errors: **400** invalid input, checked before the job starts (unreadable video, zero-length line, line outside the frame, empty or unknown classes, `frame_step < 1`); **404** unknown id; **409** a job is already running, or video/CSV requested before the job is `completed`. Errors inside the run set `failed`, not 400.
+- Line coordinates are in **original video pixels**. Flutter shows the frame with `BoxFit.contain`, so it maps a tap from display to video pixels with the scale AND the letterbox offset (the empty bars), not a plain multiply.
+- CORS: allow only the Flutter Web dev origin, served on a fixed port (`flutter run -d chrome --web-port 8080` -> `http://localhost:8080`).
+- Seeking needs HTTP Range (206 responses). In M8, check whether FastAPI's `FileResponse` in the pinned version already supports it; add nothing custom unless a test shows it is needed.
+
 ## Data flow per frame
 `frame -> detector.track(frame) -> [TrackedObject] -> line_counter.update(frame_index, time_s, objects) -> [CrossingEvent] -> annotate.draw(...) -> writer`
 
@@ -56,9 +78,11 @@ smart-object-counter/
   CLAUDE.md  README.md  requirements.txt
   src/counter/   (core)
   app/           (streamlit)
+  api/           (v2: FastAPI adapter, imports the core)
+  flutter_app/   (v2: Flutter Web, talks to api/ over HTTP only)
   tests/         (pytest; test_counting.py needs no video or model)
   docs/          (requirements, architecture, milestones, adr/)
-  data/          (gitignored: sample videos, outputs)
+  data/          (gitignored: sample videos, outputs; data/jobs/ for API uploads and job files)
 ```
 
 ## Risks to spike early
