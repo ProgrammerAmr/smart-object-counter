@@ -37,7 +37,7 @@ from counter.types import CrossingEvent, Line, TrackedObject
 from counter.video_io import H264Writer, iter_frames, read_info
 
 # Measured choice, see ADR-0009 and docs/06 (M4).
-DEFAULT_FRAME_STEP = 1
+DEFAULT_FRAME_STEP = 3
 
 # Editable install (ADR-0005): src/counter/pipeline.py -> repo root is parents[2].
 DEFAULT_WEIGHTS = Path(__file__).resolve().parents[2] / "data" / "models" / "yolo26n.pt"

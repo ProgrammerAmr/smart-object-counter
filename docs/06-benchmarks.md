@@ -72,3 +72,35 @@ Watched by: Amr (owner), default `bytetrack.yaml` video.
 All ID switches seen were in the far, dense top region, where vehicles are small and close together.
 
 **Conclusion: keep the ByteTrack defaults (`track_buffer` 30).** The switches come from small, crowded far vehicles, not from lost tracks expiring too early, so a longer buffer would not fix them (the numbers above agree). Consequence for M4: draw the counting line in the **lower third** of the frame, where vehicles are big and separated. Class flicker (type 5) is handled in M4 by a majority vote of the class over each track's life (ADR-0010).
+
+## M4: frame step, whole pipeline (2026-12-15)
+
+Command (same line for every run, in the lower third across the near carriageway):
+```bash
+python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --seconds 20 --step N
+```
+Same machine and model as M2/M3. Time = the whole `pipeline.run()` call: model loading, warm-up, decoding, tracking, counting, drawing, H.264 encoding (ADR-0008). Processed FPS = processed frames / that time. Note: a ~10 s pytest run overlapped with the step-1 run, so step 1 may be slightly slow.
+
+| Step | Processed frames | Time (s) | Processed FPS | Source frames / s | Events A->B / B->A / total | Classes (majority) | Possible duplicates | Unique IDs | Short tracks (< 10 processed frames) | Tracks with gaps | Tracks that changed class |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1200 | 224.1 | 5.35 | 5.4 | 0 / 16 / 16 | 15 car, 1 bus | 0 | 131 | 35 | 36 | 36 |
+| 2 | 600 | 118.0 | 5.09 | 10.2 | 0 / 16 / 16 | 15 car, 1 bus | 0 | 118 | 33 | 26 | 24 |
+| 3 | 400 | 83.7 | 4.78 | 14.3 | 0 / 16 / 16 | 15 car, 1 bus | 0 | 99 | 27 | 21 | 23 |
+
+**NFR-2 (30 s of 720p in <= 3 min = 180 s)**, extrapolated from 20 s as (1800 / step) / processed FPS. An extrapolation, not a 30 s run:
+
+| Step | Extrapolated time for 30 s | NFR-2 |
+|---|---|---|
+| 1 | 1800 / 5.35 = 336 s | fails |
+| 2 | 900 / 5.09 = 177 s | passes by 3 s (98 % of the budget) |
+| 3 | 600 / 4.78 = 126 s | passes (70 % of the budget) |
+
+What the numbers say:
+- **Counts: identical.** All three steps give the same 16 crossings, at the same moments (within 0.05 s, one processed frame at step 3). Track IDs differ between runs (IDs are just labels), the vehicles do not.
+- **Tracking: not worse with bigger steps** on these clues: fewer IDs, fewer short tracks, fewer gaps, fewer class changes. This is not proof that tracking is *better*: lengths are counted in processed frames, so "< 10 frames" means < 0.17 s at step 1 but < 0.5 s at step 3, and a short loss can fall into a skipped frame and never show as a gap. The point is that we see no sign of more ID switches near the line.
+- Processed FPS drops a little with bigger steps: fixed costs (model load + ~5 s warm-up) are a bigger share of a shorter run, and skipped frames are still decoded (`grab()`).
+- Output videos (H.264 High, yuv420p, 1280x720): 1200 frames @ 60 fps (6.9 MB), 600 @ 30 fps (6.2 MB), 400 @ 20 fps (5.7 MB), all exactly 20.0 s long.
+- Browser check of the real outputs: headless Chrome `LOADED 1280x720 duration=20.00` for step 1 and step 3; headless Firefox shows the first frame of step 3 with boxes, line and live counts. The M3 mp4v file fails in both (control).
+- Limit of this test: the sample's near carriageway is a slow queue. Fast free-flowing traffic moves further between processed frames; re-check the step on such a clip in M5.
+
+**Decision: default `frame_step = 3`** (ADR-0009).

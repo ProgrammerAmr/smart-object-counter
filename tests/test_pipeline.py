@@ -73,6 +73,9 @@ def run_fake(
     video: Path, tmp_path: Path, detector: FakeDetector | None = None, **kwargs
 ):
     detector = detector or FakeDetector()
+    # Step 1 unless a test says otherwise: tests must not depend on the
+    # production default (ADR-0009), which can change after new measurements.
+    kwargs.setdefault("frame_step", 1)
     return run(
         video,
         LINE,
