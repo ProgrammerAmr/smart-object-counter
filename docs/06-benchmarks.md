@@ -110,9 +110,9 @@ What the numbers say:
 
 **Decision: default `frame_step = 3`** (ADR-0009).
 
-## M5: accuracy against a hand count (2026-12-15, in progress)
+## M5: accuracy against a hand count (2026-12-15)
 
-**Status: awaiting the owner's blind hand count.** The system's counts for the M5 clips are held back until then (ADR-0012), so this section has no numbers yet.
+Hand counts by Amr (owner), blind (ADR-0012), totals per direction only (no 10 s windows, no unclear times, no date in the files). The system ran after the counts were saved.
 
 Method (ADR-0012, guide in `eval/README.md`):
 ```bash
@@ -156,22 +156,49 @@ It is **not** a reporting difference and **not** a change in what runs:
 | M4 step 2, 20 s: 600 frames | 118.0 s = 5.09 FPS | 30.3 s = 19.82 FPS |
 | M4 step 3, 20 s: 400 frames | 83.7 s = 4.78 FPS | 17.9 s = 22.36 FPS (`/usr/bin/time`: 774 % CPU) |
 
-**Cause (very likely):** the machine's power state. upower's battery history shows the laptop **on battery from 19:39 (Dec 14) to 03:21 (Dec 15)**, charge 63 % -> 12 %: M2, M3 and M4 were all measured in that window. All "now" runs were on AC (`/sys/class/power_supply/AC/online` = 1, cores at ~4.1 GHz, `balanced` platform profile). Laptop CPUs are power-limited on battery. Not proven by a controlled test: running `run_detector.py --frames 100` once on battery and once on AC would confirm it.
+**Cause: unknown.** First guess was the power state: upower's history shows the laptop on battery from 19:39 (Dec 14) to 03:21 (Dec 15), which covers M2-M4. **But the guess is contradicted:** the M5 evaluation of `sample` (04:44) started on battery (AC read 0, upower "discharging" from 04:32), at about the same charge as during M2/M3 (~61-63 %), and still ran at **22.81 processed FPS**. So battery alone does not explain it. Not recorded at M2-M4 time, so not checkable now: power profile, CPU temperature / throttling, other heavy programs running. From now on every speed number should note AC/battery, `platform_profile`, and system load.
 
 Consequences (no change made; decision for the owner):
-- **NFR-2 on AC**, extrapolated as in M4 (1800 / step / FPS): step 1 = 81 s, step 2 = 45 s, step 3 = 27 s, all far below 180 s. On battery (the M4 numbers) only steps 2 and 3 pass.
-- **ADR-0009** chose step 3 partly because step 1 failed NFR-2. That reason holds on battery, not on AC. The default stays 3 until the owner decides (see the note in ADR-0009).
-- All speed numbers in this file need the power state next to them. M2-M4 = battery; M5 = AC.
+- **NFR-2 today**, extrapolated as in M4 (1800 / step / FPS): step 1 = 81 s, step 2 = 45 s, step 3 = 27 s, all far below 180 s. Under the M4 conditions only steps 2 and 3 passed.
+- **ADR-0009** chose step 3 partly because step 1 failed NFR-2. That held under the M4 conditions, not today's. The default stays 3 until the owner decides (see the note in ADR-0009).
 
 ### Results
+Commands: `python scripts/evaluate.py eval/ground_truth/<clip>.json --step N`. error = system - truth (`+` extra, `-` missed).
+
 | Clip | Step | Direction | System | Truth | Error | % |
 |---|---|---|---|---|---|---|
-| sample | 3 | A->B | (held back) | (to count) | | |
-| sample | 3 | B->A | (held back) | (to count) | | |
-| sample | 3 | total | (held back) | (to count) | | |
-| highway | 1 | A->B / B->A / total | (held back) | (to count) | | |
-| highway | 3 | A->B / B->A / total | (held back) | (to count) | | |
+| sample | 3 | A->B | 0 | 0 | 0 | n/a |
+| sample | 3 | B->A | 25 | 25 | 0 | 0.0 % |
+| sample | 3 | **total** | **25** | **25** | **0** | **0.0 %** |
+| highway | 1 | A->B | 8 | 0 | +8 | n/a |
+| highway | 1 | B->A | 0 | 25 | -25 | 100 % |
+| highway | 1 | total | 8 | 25 | -17 | 68 % |
+| highway | 3 | A->B | 7 | 0 | +7 | n/a |
+| highway | 3 | B->A | 0 | 25 | -25 | 100 % |
+| highway | 3 | total | 7 | 25 | -18 | 72 % |
 
-Step 1 vs step 3 on `highway` (events matched by time): run, held back until the hand count is in.
+**NFR-1 (total error <= 10 % on `sample`): PASS** (0.0 %), with the caveat below.
 
-NFR-1 verdict: pending.
+#### `sample`: the 0 % hides at least one error on each side
+- **1 extra (verified in the video):** the white van ("DRAINAGE DIVISION") is counted twice, as `truck #539` at 29.05 s and `truck #450` at 29.20 s (`evaluate.py` listed it as a possible duplicate: IoU 0.90, 0.15 s apart). Two boxes sat on the van, both stretched down over the car in front (#438), so both box bottoms reached the line. The van's real wheels cross the line between 29.2 and 29.4 s, so it is one real crossing, counted twice. Same problem type as M3 ("second truck box on a vehicle").
+- So with equal totals, **one other vehicle was missed by the system, or the hand count is one too high**. Without windows or timestamps in the ground truth we cannot tell which, or where. Event-level errors are then at least 2 in 25 (8 %), still under 10 %.
+- M4 continuity: the first 20 s give the same 16 events as in M4.
+
+#### `highway`: the ground truth does not fit this road (to re-check before using these %)
+- The hand count is **identical to `sample`** (A->B 0, B->A 25).
+- **Direction:** on the near carriageway, vehicles move left to right (checked frame by frame, e.g. frames 405-433). The line goes from A (top) to B (bottom), so the arrow points right, and left-to-right is **A->B**. The truth says all 25 are B->A.
+- **Volume:** a contact sheet of the near carriageway every 2 s (made while choosing the line, not committed) showed a vehicle on the near carriageway in only ~4 of 15 snapshots; 25 crossings in 28 s on that road is unlikely.
+- The system's 8 events (step 1) are all A->B, which matches the observed direction.
+- Likely cause: the `sample` counts copied into `highway.json`. **The values were not changed** (owner's file). Until it is recounted, the `highway` % errors above say nothing about accuracy.
+
+#### Step 1 vs step 3 on `highway` (system vs itself; valid without the ground truth)
+| Step 1 event (s) | 3.64 | 6.51 | 11.11 | 11.41 | 14.05 | 19.25 | **24.46** | 26.63 |
+|---|---|---|---|---|---|---|---|---|
+| Step 3 event (s) | 3.70 | 6.61 | 11.21 | 11.51 | 14.11 | 19.32 | **none** | 26.73 |
+
+**Step 3 misses 1 of the 8 crossings that step 1 finds** (12.5 %). The other 7 match within 0.1 s (step 3 confirms a processed frame later).
+
+Why (traced with the detector/tracker on frames 711-747): a dark van on the near road.
+- Step 1: one track (#1039) on every frame from 720 to 744; its bottom-center goes x = 53 -> 645 and crosses x = 340 between frames 726 and 729.
+- Step 3: the same van is output **only in frame 726** (track #879, confidence 0.81) and in no other processed frame. The van moves ~100 px between processed frames (0.53 box heights at step 3, measured above), so the tracker never builds a lasting track, and the counter never gets two positions on both sides of the line.
+- This is the ADR-0009 caveat: on fast traffic at ~30 fps, step 3 can lose crossings. **The default was not changed** (decision for the owner, with these numbers).
