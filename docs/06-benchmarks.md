@@ -112,7 +112,7 @@ What the numbers say:
 
 ## M5: accuracy against a hand count (2026-12-15)
 
-Hand counts by Amr (owner), blind (ADR-0012), totals per direction only (no 10 s windows, no unclear times, no date in the files). The system ran after the counts were saved.
+Hand counts by Amr (owner), blind (ADR-0012), per direction and per 10 s window, dated 2026-12-15, no unclear times noted. The system's numbers were not shown before the counts were saved. History: the first `highway.json` held a copy of the `sample` counts (A->B 0, B->A 25); the owner recounted it with windows, and the table below uses the recount.
 
 Method (ADR-0012, guide in `eval/README.md`):
 ```bash
@@ -170,26 +170,38 @@ Commands: `python scripts/evaluate.py eval/ground_truth/<clip>.json --step N`. e
 | sample | 3 | A->B | 0 | 0 | 0 | n/a |
 | sample | 3 | B->A | 25 | 25 | 0 | 0.0 % |
 | sample | 3 | **total** | **25** | **25** | **0** | **0.0 %** |
-| highway | 1 | A->B | 8 | 0 | +8 | n/a |
-| highway | 1 | B->A | 0 | 25 | -25 | 100 % |
-| highway | 1 | total | 8 | 25 | -17 | 68 % |
-| highway | 3 | A->B | 7 | 0 | +7 | n/a |
-| highway | 3 | B->A | 0 | 25 | -25 | 100 % |
-| highway | 3 | total | 7 | 25 | -18 | 72 % |
+| highway | 1 | A->B | 8 | 8 | 0 | 0.0 % |
+| highway | 1 | B->A | 0 | 0 | 0 | n/a |
+| highway | 1 | total | 8 | 8 | 0 | 0.0 % |
+| highway | 3 | A->B | 7 | 8 | -1 | 12.5 % |
+| highway | 3 | B->A | 0 | 0 | 0 | n/a |
+| highway | 3 | total | 7 | 8 | -1 | 12.5 % |
+
+Per 10 s window (only the direction with traffic; the other is 0 vs 0 everywhere):
+
+| Clip | Step | Window | System | Truth | Error |
+|---|---|---|---|---|---|
+| sample | 3 | B->A 0-10 s | 8 | 10 | -2 |
+| sample | 3 | B->A 10-20 s | 8 | 9 | -1 |
+| sample | 3 | B->A 20-30 s | 9 | 6 | +3 |
+| highway | 1 | A->B 0-10 / 10-20 / 20-28 s | 2 / 4 / 2 | 2 / 4 / 2 | 0 / 0 / 0 |
+| highway | 3 | A->B 0-10 / 10-20 / 20-28 s | 2 / 4 / 1 | 2 / 4 / 2 | 0 / 0 / -1 |
 
 **NFR-1 (total error <= 10 % on `sample`): PASS** (0.0 %), with the caveat below.
 
-#### `sample`: the 0 % hides at least one error on each side
-- **1 extra (verified in the video):** the white van ("DRAINAGE DIVISION") is counted twice, as `truck #539` at 29.05 s and `truck #450` at 29.20 s (`evaluate.py` listed it as a possible duplicate: IoU 0.90, 0.15 s apart). Two boxes sat on the van, both stretched down over the car in front (#438), so both box bottoms reached the line. The van's real wheels cross the line between 29.2 and 29.4 s, so it is one real crossing, counted twice. Same problem type as M3 ("second truck box on a vehicle").
-- So with equal totals, **one other vehicle was missed by the system, or the hand count is one too high**. Without windows or timestamps in the ground truth we cannot tell which, or where. Event-level errors are then at least 2 in 25 (8 %), still under 10 %.
+#### `sample`: the 0 % total hides errors that cancel out
+- **The windows disagree: -2, -1, +3.** The total is 0 only because misses early and extras late cancel out (the ADR-0012 limit that windows were added for).
+- Only one event is near a window edge (20.45 s, < 0.5 s from 20 s). Even if it really belongs to 10-20 s, the windows stay -2 / 0 / +2. So, if the window counts are right, the system **missed at least 2 vehicles in 0-10 s** and has **at least 2 extra events in 20-30 s**.
+- **1 of the extras is verified:** the white van ("DRAINAGE DIVISION") is counted twice, as `truck #539` at 29.05 s and `truck #450` at 29.20 s (`evaluate.py` listed it as a possible duplicate: IoU 0.90, 0.15 s apart). Two boxes sat on the van, both stretched down over the car in front (#438), so both box bottoms reached the line. The van's real wheels cross the line between 29.2 and 29.4 s: one real crossing, counted twice. Same problem type as M3 ("second truck box on a vehicle").
+- The other errors are **not located yet**: the hand count has no timestamps per vehicle. Close event pairs that `evaluate.py` did not flag (2.10/2.15 s, 14.60/14.65 s, 20.45/20.50 s) may be two vehicles side by side or more doubles; they need a frame-by-frame check.
+- **What this means for NFR-1:** NFR-1 is defined on the total count, so it passes (0.0 %). Counted per vehicle, the windows show at least 4 wrong events in 25 (2 missed + 2 extra, 16 %), up to 6 (24 %) if the 20.45 s event is in the right window. The 0 % is luck from cancelling errors, not proof of a 0 % error rate.
 - M4 continuity: the first 20 s give the same 16 events as in M4.
 
-#### `highway`: the ground truth does not fit this road (to re-check before using these %)
-- The hand count is **identical to `sample`** (A->B 0, B->A 25).
-- **Direction:** on the near carriageway, vehicles move left to right (checked frame by frame, e.g. frames 405-433). The line goes from A (top) to B (bottom), so the arrow points right, and left-to-right is **A->B**. The truth says all 25 are B->A.
-- **Volume:** a contact sheet of the near carriageway every 2 s (made while choosing the line, not committed) showed a vehicle on the near carriageway in only ~4 of 15 snapshots; 25 crossings in 28 s on that road is unlikely.
-- The system's 8 events (step 1) are all A->B, which matches the observed direction.
-- Likely cause: the `sample` counts copied into `highway.json`. **The values were not changed** (owner's file). Until it is recounted, the `highway` % errors above say nothing about accuracy.
+#### `highway`: system and recount agree at step 1
+- The first ground truth (a copy of `sample`: B->A 25) did not fit this road: near-road traffic moves left to right (= A->B), and it is light. The owner recounted: A->B 8, B->A 0, windows 2 / 4 / 2.
+- **Step 1: 8 vs 8, every window matches.** This also means the 8 step-1 events below are the real crossings.
+- **Step 3: 7 vs 8 (-1, 12.5 %),** in 20-28 s: the dark van at 24.46 s (traced below).
+- Small sample: 8 vehicles on one carriageway. One error = 12.5 %, so these % values move a lot with each vehicle.
 
 #### Step 1 vs step 3 on `highway` (system vs itself; valid without the ground truth)
 | Step 1 event (s) | 3.64 | 6.51 | 11.11 | 11.41 | 14.05 | 19.25 | **24.46** | 26.63 |

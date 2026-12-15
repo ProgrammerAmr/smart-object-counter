@@ -35,5 +35,5 @@ Why 3 and not 2: step 2 meets NFR-2 by only 3 s on this laptop, with a 20 s extr
 
 ## Note (M5, 2026-12-15): two findings against this decision
 - **Speed:** the same commands now run about 4.5x faster than in M4 (cause unknown; not battery alone, docs/06 "Speed re-check"). Today step 1 would take ~81 s for 30 s of video and pass NFR-2 easily.
-- **Fast traffic:** on the 29.97 fps clip `highway`, step 3 missed 1 of the 8 crossings step 1 found (docs/06, M5): the tracker lost a fast van between processed frames.
+- **Fast traffic:** on the 29.97 fps clip `highway`, step 3 missed 1 of the 8 hand-counted crossings, while step 1 found all 8 (docs/06, M5): the tracker lost a fast van between processed frames.
 The decision is **not** changed here: the default stays 3 until the owner reviews these numbers.
