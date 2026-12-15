@@ -12,6 +12,9 @@ ultralytics==8.4.237
 lap==0.5.14
 # Video reading/writing (also an Ultralytics dependency; pinned for reproducibility).
 opencv-python==5.1.0.95
+# H.264 writing: OpenCV's pip build cannot encode H.264, so we pipe frames to the
+# ffmpeg binary bundled in this package (ADR-0008). BSD-2 package, GPL ffmpeg binary.
+imageio-ffmpeg==0.8.2
 
 pytest==9.2.0
 
