@@ -15,6 +15,7 @@ Job model (ADR-0011):
 """
 
 import logging
+import math
 import shutil
 import threading
 import uuid
@@ -93,7 +94,9 @@ def check_job_input(
         )
     if frame_step < 1:
         raise ValueError(f"frame_step must be >= 1, got {frame_step}")
-    if max_seconds < 0:
+    # isfinite: JSON parsers accept "Infinity"/"NaN"; inf would only crash later
+    # inside run() (round(inf * fps)), as a failed job instead of a clear 400.
+    if not math.isfinite(max_seconds) or max_seconds < 0:
         raise ValueError(
             f"max_seconds must be >= 0 (0 = whole video), got {max_seconds}"
         )

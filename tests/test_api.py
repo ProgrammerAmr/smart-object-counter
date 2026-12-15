@@ -288,6 +288,20 @@ def test_defaults_classes_and_frame_step(
 # ----------------------------------------------------------------------- 400
 
 
+def test_infinite_max_seconds_is_400(client: TestClient, video_bytes: bytes) -> None:
+    """Python's json (and so FastAPI) accepts the non-standard `Infinity`.
+    Sent as raw text: a JSON encoder would refuse to write it."""
+    video_id = upload(client, video_bytes)["video_id"]
+    raw = '{"line": {"a": {"x": 0, "y": 60}, "b": {"x": 160, "y": 60}}, "max_seconds": Infinity}'
+    response = client.post(
+        f"/videos/{video_id}/jobs",
+        content=raw,
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 400
+    assert "max_seconds must be >= 0" in response.json()["detail"]
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
