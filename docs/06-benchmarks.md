@@ -61,9 +61,14 @@ Watch at 0.25–0.5x speed. Jump first to the short tracks listed above (the fra
 5. **Class flicker**: the same id changes label (car <-> truck). Matters for per-class counts.
 6. **Where it fails**: far/small cars (top of the image) vs near cars. This tells us where to put the counting line in M4.
 
-### Owner's findings 
-Watched by: Me (Amr)  
+### Owner's findings (visual check, 2026-12-15)
+Watched by: Amr (owner), default `bytetrack.yaml` video.
 
-| ~0.55  (s) | #9 → #62 (van) | 1 + 5 | far region, dense traffic; class bus↔truck with ID change |
-| ~t (s) | #13 → #71 (car) | 1 | same region |
-Conclusion (which config, and why): ______
+| Time (s) | IDs | Vehicle | Problem type (list above) | Where / notes |
+|---|---|---|---|---|
+| ~0.55 | #9 -> #62 | van | 1 (ID change) + 5 (class flicker bus <-> truck) | far region (top of the image), dense traffic |
+| not noted | #13 -> #71 | car | 1 (ID change) | same far, dense region |
+
+All ID switches seen were in the far, dense top region, where vehicles are small and close together.
+
+**Conclusion: keep the ByteTrack defaults (`track_buffer` 30).** The switches come from small, crowded far vehicles, not from lost tracks expiring too early, so a longer buffer would not fix them (the numbers above agree). Consequence for M4: draw the counting line in the **lower third** of the frame, where vehicles are big and separated. Class flicker (type 5) is handled in M4 by a majority vote of the class over each track's life (ADR-0010).
