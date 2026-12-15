@@ -84,6 +84,31 @@ curl -o events.csv  http://localhost:8000/jobs/<job_id>/events.csv
 - CORS allows only `http://localhost:8080` (Flutter's dev server). `curl` and `/docs` are not affected.
 - Tests: `pytest tests/test_api.py -m "not slow"` (fake detector, seconds); `-m slow` runs the real model through HTTP (~1.5 min).
 
+## Run the Flutter app (M9, v2)
+A Flutter Web front end with the same steps as the Streamlit app, talking to the API above over HTTP only. Design: ADR-0011, ADR-0015.
+
+Needs **Flutter 3.50.1** (stable, Dart 3.14.0), installed outside the repo; `flutter --version` must show it, and `flutter doctor` must list Chrome. Do not `flutter upgrade` during v2.
+
+```bash
+# terminal 1: the API (repo root)
+cd ~/Projects/smart-object-counter
+/home/amor/venvs/smart-counter/bin/uvicorn api.main:app --port 8000
+
+# terminal 2: the app
+cd ~/Projects/smart-object-counter/flutter_app
+flutter pub get
+flutter run -d chrome --web-port 8080
+```
+- The port must be **8080** and the page must be opened as **http://localhost:8080** (not `127.0.0.1`): the API's CORS rule allows only that origin. Otherwise the app says "Cannot reach the API".
+- Another API address: `flutter run -d chrome --web-port 8080 --dart-define=API_BASE_URL=http://localhost:9000`.
+- Tests (Dart VM, no browser or server): `cd flutter_app && flutter analyze && flutter test`.
+- Manual browser check:
+  1. Upload `data/sample.mp4`. Tap A and B, also with the window made narrow and wide: taps on the dark bars do nothing.
+  2. Type the M5 line (200, 560) -> (1080, 560), frame step 1, first 30 s, then Start. Expected: A->B 0, B->A 25, as in M5/M6/M8.
+  3. Play the video and drag the seek bar: the DevTools Network tab shows `206`.
+  4. "Download events CSV" saves `events.csv`.
+  5. Stop the API: you get a clear message. A second Start from another tab while a job runs gives the 409 message.
+
 ## Measure accuracy against a hand count (M5)
 1. `scripts/render_line_only.py eval/ground_truth/sample.json` writes a video with only the line, the arrow and a timestamp.
 2. Count by hand with the guide in `eval/README.md` and fill in the JSON.
