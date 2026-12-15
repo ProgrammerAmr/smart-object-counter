@@ -132,7 +132,7 @@ Optional portfolio extension (ADR-0011, milestones M8-M9). **Not required for th
 
 | Risk | Mitigation planned | Outcome |
 |---|---|---|
-| CPU-only laptops are slow | Offline processing, nano model, frame skipping | NFR-2 met on 2026-12-15 at step 1 (77 s for 30 s, on AC). Under the M2-M4 conditions (~5 FPS, cause unknown) only steps 2-3 would pass (docs/06). |
+| CPU-only laptops are slow | Offline processing, nano model, frame skipping | NFR-2 met on 2026-12-15 at step 1 (77 s for 30 s in M5, power state not recorded; ~80 s in M7 on AC). Under the M2-M4 conditions (~5 FPS, cause unknown) only steps 2-3 would pass (docs/06). |
 | ID switches and occlusion | Count on track history, test on real clips | Seen only in the far, dense top region (M3); the line goes in the lower third. Duplicate boxes on one vehicle remain a known issue (docs/07). |
 | Drawing a line in Streamlit | Click component, number inputs as fallback | Clicks + always-visible number inputs (ADR-0013). |
 | Browser video playback | H.264 via ffmpeg | imageio-ffmpeg's ffmpeg, checked in Chrome and Firefox (ADR-0008). |

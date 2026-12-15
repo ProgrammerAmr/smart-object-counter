@@ -9,7 +9,7 @@ Short and honest. The project ran from 2026-12-13 to 2026-12-15 (dates in Cairo 
 4. **Tests with the code.** Every module gets pytest tests (Flutter: `flutter test`). Counting logic is pure Python and tested without video or model. Fast tests must pass before a PR; slow end-to-end tests (real model) run before merging milestones that touch the pipeline or a front end.
 5. **ADR for every important decision** (library, algorithm, structure), with alternatives and trade-offs (docs/adr/README.md). Results that change a decision become an **amendment**, not a silent edit (ADR-0003, ADR-0009).
 6. **Measure, don't guess.** Speed and accuracy numbers go to docs/06 with the command, the machine and the date. Reports separate "implemented", "tested (with output)" and "planned" (CLAUDE.md rule 8).
-7. **Pull request, reviewed and merged by the owner.** 14 PRs, all merged by the owner (CHANGELOG.md).
+7. **Pull request, reviewed and merged by the owner.** 13 PRs merged by the owner before M7, plus the M7 PR (CHANGELOG.md).
 
 ## How the AI agents were used
 AI coding agents (Claude) did much of the writing. The roles were split:

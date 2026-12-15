@@ -64,7 +64,7 @@ For the oral exam. Every team member should be able to give the 5-minute explana
 20. **How was accuracy measured?** A person counted blind on a video with only the line, per direction and per 10 s window; `evaluate.py` compares (ADR-0012).
 21. **Your total error is 0 %. Is the system perfect?** No. Per window the errors are -2 / -1 / +3; misses and extras cancel. At least 4 of 25 events are wrong.
 22. **Is your result valid for new videos?** Not proven. `sample` was our NFR-1 clip and was seen during development; `highway` was used to choose the frame step. There is **no held-out test clip**, so generalization is not measured.
-23. **Is NFR-2 met?** Yes on 2026-12-15 (77 s for 30 s at step 1, on AC). Earlier runs were 4.5x slower for an unknown reason; then step 1 would fail.
+23. **Is NFR-2 met?** Yes on 2026-12-15: 77 s for 30 s at step 1 in M5 (power state not recorded), and ~80 s again in M7 on AC. Earlier runs were 4.5x slower for an unknown reason; then step 1 would fail.
 
 ### Web / API
 24. **Why FastAPI between Flutter and Python?** Dart cannot import Python. The API is a thin adapter over `pipeline.run()`, no CV logic.

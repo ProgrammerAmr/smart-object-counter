@@ -146,7 +146,7 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> running: POST /videos/{id}/jobs (201)
+    [*] --> running: POST jobs, answer 201
     running --> running: progress callback (0.0 to 1.0)
     running --> completed: run() returned and CSV written
     running --> failed: any exception, error text kept

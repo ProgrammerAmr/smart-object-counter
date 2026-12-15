@@ -87,7 +87,7 @@ One laptop (Intel Xeon E-2176M, 6 cores, no GPU), 2026-12-15. Full tables and co
 |---|---|---|---|
 | NFR-1 accuracy (total error <= 10 %) | `sample`, 30 s, step 1 | 25 counted vs 25 by hand: 0 % (**pass**). Per 10 s window: -2 / -1 / +3 | docs/06 M5, hand count by the owner |
 | Accuracy, fast traffic | `highway`, 28 s | step 1: 8 / 8; step 3: 7 / 8 (one fast van missed) | docs/06 M5 |
-| NFR-2 speed (30 s of 720p in <= 180 s) | `sample`, 30 s, step 1 | 77 s, 23.2 processed FPS (**pass**), on AC | docs/06 M5 |
+| NFR-2 speed (30 s of 720p in <= 180 s) | `sample`, 30 s, step 1 | 77 s, 23.2 processed FPS (**pass**); power state not recorded. Re-checked in M7 on AC: ~80 s | docs/06 M5, M7 |
 | Same command, earlier | `sample`, 20 s, step 1 | 224 s, 5.35 FPS (would fail for 30 s); cause of the 4.5x gap unknown | docs/06 M4 |
 | Tests | - | 278 fast + 2 slow pytest, 55 Flutter tests, all green | M7 (this PR) |
 

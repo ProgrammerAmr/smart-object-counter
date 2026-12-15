@@ -46,3 +46,8 @@ The owner is a student who must understand and explain every line. Teach while b
 10. Do not copy-paste large unexplained code. Prefer readable code over clever code.
 11. Shared values live in one place: `counter/constants.py` (classes, video suffixes), `pipeline.DEFAULT_FRAME_STEP` / `DEFAULT_WEIGHTS` (ADR-0016). Flutter's class table in models.dart is a known copy.
 12. Do not publish frames of `data/sample.mp4`: number plates are readable (docs/samples.md).
+
+## Open decisions
+- Screenshots / GIF for the README: owner records them (file names in README; highway clip or blurred plates).
+- Which docs/07 item comes next (recommended: held-out test clip, then class-agnostic duplicate removal).
+- Not verified: Windows (NFR-3), a fresh install from requirements.txt, Mermaid rendering on GitHub (check after push).

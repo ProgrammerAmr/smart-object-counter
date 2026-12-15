@@ -68,7 +68,7 @@ Dates are Cairo time (UTC+2). Full list: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Results in three lines
 - **Accuracy (NFR-1):** 25 of 25 on the easy clip's total (0 % error), but per 10 s window there are errors that cancel out. 8 of 8 on a faster clip at the default step. No held-out test clip, so performance on new videos is **not measured** (docs/06).
-- **Speed (NFR-2):** 30 s of 720p in 77 s on this laptop (2026-12-15, on AC). Earlier runs were ~4.5x slower for an unknown reason (docs/06).
+- **Speed (NFR-2):** 30 s of 720p in 77 s on this laptop (M5, 2026-12-15; ~80 s again in M7 on AC). Earlier runs were ~4.5x slower for an unknown reason (docs/06).
 - **Tests:** 278 fast pytest tests + 2 slow end-to-end tests with the real model + 55 Flutter tests, all green at M7.
 
 ## Reading order
