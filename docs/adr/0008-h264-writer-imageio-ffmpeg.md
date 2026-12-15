@@ -19,11 +19,13 @@ Browser check (headless Chrome `--dump-dom`, headless Firefox screenshot):
 
 | File | Chrome | Firefox |
 |---|---|---|
-| imageio-ffmpeg output | `LOADED 1280x720 duration=5.00`, `play()` resolved | `LOADED 1280x720`, first frame visible |
-| PyAV output | `LOADED 1280x720 duration=5.00`, `play()` resolved | not tested (same codec settings) |
+| imageio-ffmpeg output | `LOADED 1280x720 duration=5.00`, `play()` accepted (first frame decoded) | `LOADED 1280x720`, first frame visible |
+| PyAV output | `LOADED 1280x720 duration=5.00`, `play()` accepted (first frame decoded) | not tested (same codec settings) |
 | M3 `mp4v` file (negative control) | `ERROR code=4 DEMUXER_ERROR_NO_SUPPORTED_STREAMS` | `ERROR code=4 Failed to open media` |
 
 The control fails in both browsers, so the check really separates playable from unplayable files.
+
+Later check on the real M4 outputs (docs/06, M4): started at 10 s with `#t=10`, Chrome reports `readyState=4` and `currentTime` going from 10.00 to 11.50 after 1.5 s of `play()`. So the middle of the file decodes and plays, not only the first frame. (Headless virtual time does not move the media clock from 0, and an explicit seek did not finish headless; the `#t=` start avoids both.)
 
 ## Decision
 - `video_io.H264Writer` starts `imageio_ffmpeg.get_ffmpeg_exe()` with `subprocess.Popen` and writes raw BGR frames to its stdin. Flags: `-c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart`, plus `-vf pad=ceil(iw/2)*2:ceil(ih/2)*2` (yuv420p needs even sizes; odd sizes are padded, never resized).

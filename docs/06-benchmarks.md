@@ -62,7 +62,7 @@ Watch at 0.25–0.5x speed. Jump first to the short tracks listed above (the fra
 6. **Where it fails**: far/small cars (top of the image) vs near cars. This tells us where to put the counting line in M4.
 
 ### Owner's findings (visual check, 2026-12-15)
-Watched by: Amr (owner), default `bytetrack.yaml` video.
+Watched by: Amr (owner).
 
 | Time (s) | IDs | Vehicle | Problem type (list above) | Where / notes |
 |---|---|---|---|---|
@@ -71,7 +71,9 @@ Watched by: Amr (owner), default `bytetrack.yaml` video.
 
 All ID switches seen were in the far, dense top region, where vehicles are small and close together.
 
-**Conclusion: keep the ByteTrack defaults (`track_buffer` 30).** The switches come from small, crowded far vehicles, not from lost tracks expiring too early, so a longer buffer would not fix them (the numbers above agree). Consequence for M4: draw the counting line in the **lower third** of the frame, where vehicles are big and separated. Class flicker (type 5) is handled in M4 by a majority vote of the class over each track's life (ADR-0010).
+**Conclusion: keep the ByteTrack defaults (`track_buffer` 30).** Consequence for M4: draw the counting line in the lower third of the frame, where vehicles are big and separated.
+
+Note added during M4 (not part of the owner's observations): the M3 numbers agree with this conclusion. `track_buffer` 60 left the same 35 short tracks, so a longer buffer would not fix switches among small, crowded far vehicles. Class flicker (type 5) is handled in M4 by a majority vote of the class over each track's life (ADR-0010).
 
 ## M4: frame step, whole pipeline (2026-12-15)
 
@@ -87,7 +89,7 @@ Same machine and model as M2/M3. Time = the whole `pipeline.run()` call: model l
 | 2 | 600 | 118.0 | 5.09 | 10.2 | 0 / 16 / 16 | 15 car, 1 bus | 0 | 118 | 33 | 26 | 24 |
 | 3 | 400 | 83.7 | 4.78 | 14.3 | 0 / 16 / 16 | 15 car, 1 bus | 0 | 99 | 27 | 21 | 23 |
 
-**NFR-2 (30 s of 720p in <= 3 min = 180 s)**, extrapolated from 20 s as (1800 / step) / processed FPS. An extrapolation, not a 30 s run:
+**NFR-2 (30 s of 720p in <= 3 min = 180 s)**, extrapolated from 20 s as (1800 / step) / processed FPS. An extrapolation, not a 30 s run. It is slightly pessimistic: the fixed cost (model load + ~5 s warm-up) is spread over 20 s here, but would be spread over 30 s in a real 30 s run.
 
 | Step | Extrapolated time for 30 s | NFR-2 |
 |---|---|---|
@@ -100,7 +102,10 @@ What the numbers say:
 - **Tracking: not worse with bigger steps** on these clues: fewer IDs, fewer short tracks, fewer gaps, fewer class changes. This is not proof that tracking is *better*: lengths are counted in processed frames, so "< 10 frames" means < 0.17 s at step 1 but < 0.5 s at step 3, and a short loss can fall into a skipped frame and never show as a gap. The point is that we see no sign of more ID switches near the line.
 - Processed FPS drops a little with bigger steps: fixed costs (model load + ~5 s warm-up) are a bigger share of a shorter run, and skipped frames are still decoded (`grab()`).
 - Output videos (H.264 High, yuv420p, 1280x720): 1200 frames @ 60 fps (6.9 MB), 600 @ 30 fps (6.2 MB), 400 @ 20 fps (5.7 MB), all exactly 20.0 s long.
-- Browser check of the real outputs: headless Chrome `LOADED 1280x720 duration=20.00` for step 1 and step 3; headless Firefox shows the first frame of step 3 with boxes, line and live counts. The M3 mp4v file fails in both (control).
+- Browser check of the real outputs (test page with a `<video>` that writes its state into the page):
+  - Headless Chrome, step 1 and step 3, starting at 10 s (`#t=10`): `LOADED t=10.00 readyState=4 1280x720 duration=20.00`, then 1.5 s after `play()` `currentTime=11.50`: the middle of the video decodes and the playback clock advances. 5 of 6 repeated runs advanced; one stayed at 10.00 (headless timing). Without `#t=`, headless virtual time does not move the media clock (`currentTime=0.00`), and an explicit seek never finished headless, so the `#t=10` start is the test we use.
+  - Headless Firefox (snap): screenshot shows the first frame of step 3 with boxes, line and live counts.
+  - Control: the M3 mp4v file fails in both (`DEMUXER_ERROR_NO_SUPPORTED_STREAMS`, `Failed to open media`).
 - Limit of this test: the sample's near carriageway is a slow queue. Fast free-flowing traffic moves further between processed frames; re-check the step on such a clip in M5.
 
 **Decision: default `frame_step = 3`** (ADR-0009).
