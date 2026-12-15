@@ -109,3 +109,33 @@ What the numbers say:
 - Limit of this test: the sample's near carriageway is a slow queue. Fast free-flowing traffic moves further between processed frames; re-check the step on such a clip in M5.
 
 **Decision: default `frame_step = 3`** (ADR-0009).
+
+## M5: accuracy against a hand count (2026-12-15, in progress)
+
+**Status: awaiting the owner's blind hand count.** The system's counts for the M5 clips are held back until then (ADR-0012), so this section has no numbers yet.
+
+Method (ADR-0012, guide in `eval/README.md`):
+```bash
+python scripts/render_line_only.py eval/ground_truth/sample.json   # video with line + arrow + timestamp only
+# ... count by hand, fill in eval/ground_truth/sample.json ...
+python scripts/evaluate.py eval/ground_truth/sample.json            # default frame_step 3
+```
+- error = system - truth (`+` extra, `-` missed); % = |error| / truth; NFR-1 = total error <= 10 % on the easy clip.
+- Same machine and model as M2-M4; classes car, motorcycle, bus, truck; ByteTrack defaults; `CounterConfig()` defaults (counting logic unchanged in M5).
+
+### Clips
+| Clip | Ground truth | Seconds | Line | Role |
+|---|---|---|---|---|
+| `sample` (docs/samples.md) | `eval/ground_truth/sample.json` | 0-30 s | (200, 560) -> (1080, 560), lower third, near carriageway (same as M4) | easy clip, NFR-1 judged |
+| clip 2 (30 fps, faster traffic) | to choose | | | measured only (ADR-0009 caveat) |
+
+Clip 2 candidate rejected: Pexels 11014949 (29.97 fps, 28.4 s, free-flowing traffic) has a **moving camera**: measured with phase correlation against frame 0, the image drifts steadily to dy = -55 px, dx = -10 px by the end (about 5 % of the frame height). A fixed line would slide across the road during the clip. Details in docs/samples.md.
+
+### Results
+| Clip | Step | Direction | System | Truth | Error | % |
+|---|---|---|---|---|---|---|
+| sample | 3 | A->B | (held back) | (to count) | | |
+| sample | 3 | B->A | (held back) | (to count) | | |
+| sample | 3 | total | (held back) | (to count) | | |
+
+NFR-1 verdict: pending.
