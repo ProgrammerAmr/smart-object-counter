@@ -1,6 +1,6 @@
 """Run the counter on a hand-counted clip and compare with the ground truth (M5).
 
-Usage (from the repo root):
+Usage (from the repo root, with the venv's python):
     python scripts/evaluate.py eval/ground_truth/sample.json
     python scripts/evaluate.py eval/ground_truth/sample.json --step 1
 

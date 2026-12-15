@@ -18,9 +18,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from counter.events import majority_class
-from counter.types import TrackedObject
-
-Box = tuple[float, float, float, float]
+from counter.types import Box, TrackedObject
 
 # Track length buckets for the histogram, in processed frames: (low, high), high inclusive.
 LENGTH_BUCKETS: tuple[tuple[int, int | None], ...] = (

@@ -10,10 +10,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
-from counter.types import CrossingEvent, Direction
-
-Box = tuple[float, float, float, float]
-DIRECTIONS: tuple[Direction, ...] = ("A->B", "B->A")
+from counter.types import DIRECTIONS, Box, CrossingEvent
 
 
 # --------------------------------------------------------------------------

@@ -19,9 +19,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from counter.types import CrossingEvent, Line, Point
+from counter.types import DIRECTIONS, CrossingEvent, Line, Point
 
-DIRECTIONS = ("A->B", "B->A")
 NFR1_MAX_ERROR = 0.10  # docs/01: error <= 10 % on the easy clip
 
 DirCounts = dict[str, int]  # {"A->B": n, "B->A": n}

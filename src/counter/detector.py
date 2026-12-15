@@ -21,10 +21,8 @@ from ultralytics import YOLO
 from ultralytics.utils import YAML
 from ultralytics.utils.checks import check_yaml
 
+from counter.constants import VEHICLE_CLASSES
 from counter.types import TrackedObject
-
-# COCO class ids: car, motorcycle, bus, truck.
-VEHICLE_CLASSES: tuple[int, ...] = (2, 3, 5, 7)
 
 
 def results_to_tracked_objects(result: Any) -> list[TrackedObject]:

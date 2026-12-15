@@ -1,6 +1,6 @@
 # Tracking concepts (what ByteTrack does for us)
 
-Written problem-first. Read before milestone M3.
+Written problem-first, before milestone M3 (it was docs/04 until M7). Background for docs/05 and the study guide (docs/08).
 
 ## 1. The problem
 A detector looks at each frame alone. Frame 10 says "car at (300, 400)". Frame 11 says "car at (305, 398)". The detector does not know these are the same car. To count crossings we must know that, otherwise every frame looks like a new car.
@@ -41,6 +41,8 @@ Unmatched high-score detections (>= `new_track_thresh`) start new tracks.
 
 ## 8. How we will check it (M3)
 Draw IDs on a sample clip and watch: do IDs stay stable through occlusion? Count ID switches by eye in a 20 s clip and record the number.
+
+Done in M3: two ID switches seen, both in the far, dense top region; ByteTrack defaults kept (docs/06 M3, ADR-0002).
 
 ## Questions to be able to answer
 1. What is the difference between detection and tracking?

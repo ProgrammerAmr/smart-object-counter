@@ -23,9 +23,9 @@ import numpy as np
 
 from counter.annotate import draw
 from counter.counting import CounterConfig, LineCounter, check_forget_after
-from counter.detector import VEHICLE_CLASSES, Detector
+from counter.constants import VEHICLE_CLASSES
+from counter.detector import Detector
 from counter.events import (
-    Box,
     Counts,
     DuplicatePair,
     apply_majority_class,
@@ -33,7 +33,7 @@ from counter.events import (
     possible_duplicates,
 )
 from counter.track_stats import TrackSummary, summarize_tracks
-from counter.types import CrossingEvent, Line, TrackedObject
+from counter.types import Box, CrossingEvent, Line, TrackedObject
 from counter.video_io import H264Writer, iter_frames, read_info
 
 # Measured choice, see ADR-0009 and docs/06 (M4, M5): every frame. Step 3 lost a

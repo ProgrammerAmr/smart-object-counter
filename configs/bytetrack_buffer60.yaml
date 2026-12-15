@@ -1,5 +1,6 @@
 # Copy of ultralytics 8.4.237 cfg/trackers/bytetrack.yaml with ONE change: track_buffer 30 -> 60.
-# M3 comparison only (ADR-0002, proposed, not adopted). 60 frames = 1 s at 60 fps.
+# M3 comparison only. NOT used by the app: ADR-0002 kept the default (track_buffer 30).
+# Kept to reproduce docs/06 (M3). 60 frames = 1 s at 60 fps.
 # Original header follows.
 # Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 

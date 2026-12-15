@@ -11,7 +11,7 @@ Streamlit (M6) is the MVP and the main university demo. For the portfolio, the o
 - Flutter Web (`flutter_app/`) calls a small FastAPI app (`api/`) over HTTP, and `api/` calls `counter.pipeline.run()`. FastAPI is an **adapter**, not a second implementation: no CV logic in `api/` or `flutter_app/`.
 - Platform: **Flutter Web in Chrome, on the same laptop** as the API. Flutter plays the video from an HTTP URL (`VideoPlayerController.networkUrl`), not from a file.
 - The API contract is in docs/02 (API section). Milestones are M8 (API) and M9 (Flutter).
-- **Order changed (owner decision, 2026-12-15):** v2 (M8, M9) now comes before M7. M7 (docs wrap-up) moves to the end and documents v1 + v2 together. The Streamlit app must keep working. M6.5 (held-out test clip, re-count on line change, bigger A/B label) is planned and can come after M8. M8 details: ADR-0014. M9 details: ADR-0015.
+- **Order changed (owner decision, 2026-12-15):** v2 (M8, M9) now comes before M7. M7 (docs wrap-up) moves to the end and documents v1 + v2 together. The Streamlit app must keep working. M6.5 (held-out test clip, re-count on line change, bigger A/B label) was planned to come after M8; **cancelled in M7** (owner decision), its items are future work in docs/07. M8 details: ADR-0014. M9 details: ADR-0015.
 
 ## Platform check: `video_player` (pub.dev, checked 2026-12-15)
 Sources: https://pub.dev/packages/video_player and https://pub.dev/packages/video_player_web. Version 2.14.1, BSD-3-Clause (compatible with AGPL-3.0, ADR-0006).

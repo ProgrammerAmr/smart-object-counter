@@ -1,6 +1,6 @@
 """Count vehicles crossing a line in a video and write the annotated H.264 video.
 
-Usage (from the repo root):
+Usage (from the repo root, with the venv's python):
     python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --seconds 20
     python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --csv data/outputs/events.csv
 
@@ -13,6 +13,7 @@ where vehicles are big and separated (M3 finding, README).
 import argparse
 from pathlib import Path
 
+from counter.constants import VEHICLE_CLASS_NAMES
 from counter.counting import CounterConfig
 from counter.export import write_csv
 from counter.pipeline import DEFAULT_FRAME_STEP, DEFAULT_WEIGHTS, Result, run
@@ -21,8 +22,8 @@ from counter.types import Line, Point
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = REPO_ROOT / "data" / "outputs"
 
-# COCO ids of the classes a user may count (docs/01, FR-3).
-CLASS_IDS = {"car": 2, "motorcycle": 3, "bus": 5, "truck": 7}
+# Class name -> COCO id, e.g. "car" -> 2 (counter.constants, docs/01 FR-3).
+CLASS_IDS = {name: class_id for class_id, name in VEHICLE_CLASS_NAMES.items()}
 
 
 def parse_line(text: str) -> Line:

@@ -1,6 +1,6 @@
 # ADR-0015: Flutter Web app: SDK pin, packages, structure, testing
 
-- Status: accepted
+- Status: accepted. The open points of the spikes below (file dialog + `readAsBytes()`, CSV on a real click) passed in the owner's manual browser test on 2026-12-15 (docs/03, M9).
 - Date: 2026-12-15
 
 ## Context

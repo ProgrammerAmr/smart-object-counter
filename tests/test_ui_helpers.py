@@ -10,7 +10,6 @@ import numpy as np
 import pytest
 import ui_helpers
 from ui_helpers import (
-    CLASS_NAMES,
     ProgressMeter,
     add_click,
     class_rows,
@@ -21,7 +20,6 @@ from ui_helpers import (
     save_upload,
 )
 
-from counter.detector import VEHICLE_CLASSES
 from counter.pipeline import check_line
 from counter.types import Line, Point, TrackedObject
 from counter.video_io import H264Writer
@@ -114,11 +112,7 @@ def test_save_upload_rejects_empty_file(tmp_path: Path) -> None:
         save_upload("clip.mp4", b"", tmp_path)
 
 
-# --- classes and tables ---
-
-
-def test_class_names_match_the_core_default_classes() -> None:
-    assert tuple(CLASS_NAMES) == VEHICLE_CLASSES
+# --- tables ---
 
 
 def test_class_rows_add_a_total_per_class() -> None:

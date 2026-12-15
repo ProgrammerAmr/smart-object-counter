@@ -117,7 +117,70 @@ Reverse crossing: after a confirmed `+` -> `-`, the next confirmed `-` -> `+` is
 | Anchor exactly on the line (`dist == 0`) | In buffer | Yes |
 | Zero-length line (A == B) | Rejected when creating `LineCounter` | Yes |
 
-Limitations are measured in M5 on real clips (error %, notes) and written into the README.
+Limitations were measured in M5 on real clips (docs/06) and are listed in docs/07-limitations-and-future-work.md.
+
+## 5a. Worked example with numbers (checked against `counting.py`, M7)
+
+The tables below were printed by running the real `LineCounter` with `CounterConfig()` defaults (`buffer_px` 10, `confirm_frames` 2, `forget_after_frames` 60) in a small script during M7 (2026-12-15). They are output, not hand calculations.
+
+Setup for every example:
+- Line A = (0, 100), B = (200, 100): horizontal, pointing right.
+- Every box is 40 px wide around x = 100, so the anchor is (100, bottom y).
+- `dist = cross / |d|` = `(200 * (y - 100) - 0 * (x - 0)) / 200` = `y - 100`. So **side + is below the line** (bigger y), side - is above.
+- A->B means side + to side -, so here A->B = a vehicle moving **up** the image.
+- "call" = one `update()` call (one processed frame).
+
+### Example 1: one vehicle crossing
+| call | track: bottom y | dist | zone | confirmed side after | pending | event |
+|---|---|---|---|---|---|---|
+| 1 | #1: 140 | +40 | + | + | - | - |
+| 2 | #1: 125 | +25 | + | + | - | - |
+| 3 | #1: 112 | +12 | + | + | - | - |
+| 4 | #1: 104 | +4 | buffer | + | - | - |
+| 5 | #1: 96 | -4 | buffer | + | - | - |
+| 6 | #1: 88 | -12 | - | + | - x1 | - |
+| 7 | #1: 80 | -20 | - | - | - | A->B (#1) |
+| 8 | #1: 70 | -30 | - | - | - | - |
+
+### Example 2: jitter near the line
+| call | track: bottom y | dist | zone | confirmed side after | pending | event |
+|---|---|---|---|---|---|---|
+| 1 | #1: 140 | +40 | + | + | - | - |
+| 2 | #1: 125 | +25 | + | + | - | - |
+| 3 | #1: 104 | +4 | buffer | + | - | - |
+| 4 | #1: 95 | -5 | buffer | + | - | - |
+| 5 | #1: 88 | -12 | - | + | - x1 | - |
+| 6 | #1: 103 | +3 | buffer | + | - | - |
+| 7 | #1: 89 | -11 | - | + | - x1 | - |
+| 8 | #1: 97 | -3 | buffer | + | - | - |
+| 9 | #1: 112 | +12 | + | + | - | - |
+| 10 | #1: 120 | +20 | + | + | - | - |
+
+### Example 3a: ID switch inside the buffer (missed count)
+| call | track: bottom y | dist | zone | confirmed side after | pending | event |
+|---|---|---|---|---|---|---|
+| 1 | #1: 140 | +40 | + | + | - | - |
+| 2 | #1: 125 | +25 | + | + | - | - |
+| 3 | #1: 105 | +5 | buffer | + | - | - |
+| 4 | #2: 98 | -2 | buffer | None | - | - |
+| 5 | #2: 85 | -15 | - | - | - | - |
+| 6 | #2: 75 | -25 | - | - | - | - |
+| 7 | #2: 65 | -35 | - | - | - | - |
+
+### Example 3b: ID switch far from the line (counted)
+| call | track: bottom y | dist | zone | confirmed side after | pending | event |
+|---|---|---|---|---|---|---|
+| 1 | #3: 170 | +70 | + | + | - | - |
+| 2 | #4: 160 | +60 | + | + | - | - |
+| 3 | #4: 130 | +30 | + | + | - | - |
+| 4 | #4: 88 | -12 | - | + | - x1 | - |
+| 5 | #4: 80 | -20 | - | - | - | A->B (#4) |
+
+What each example shows:
+- **Example 1 (one crossing):** calls 4-5 are in the buffer (|dist| < 10): nothing changes. Call 6 is the first on side -: pending x1, no event yet. Call 7 is the second in a row: confirmed, one `A->B` event. The event comes at call 7, two calls after the wheels passed y = 100 (that is the "event time = confirmation time" effect of ADR-0012).
+- **Example 2 (jitter):** the anchor pokes out to side - twice (calls 5 and 7), but each time the next call is in the buffer, which resets pending. It never gets 2 calls in a row on side -, so **no event**. Correct: the car did not really cross.
+- **Example 3a (ID switch inside the buffer):** track #1 stops being reported in the buffer. Track #2 starts in the buffer (side unknown, `None`), then its first side outside the buffer is `-`. That becomes its *initial* side, not a crossing. **The real crossing is missed** (a known limitation, §5 above, docs/07).
+- **Example 3b (ID switch far from the line):** #4 replaces #3 at y = 160, far from the line. #4 gets its own initial side `+`, then crosses normally: **counted once**. ID switches only hurt near the line.
 
 ## 6. Tests M1 must include
 1. Straight crossing `+` to `-` gives one `A->B` event.

@@ -5,7 +5,7 @@ whole script on every click). Everything here is plain Python that pytest
 can test without a browser, a model or Streamlit:
 - display pixels -> video pixels (the first frame is shown smaller than the video),
 - two clicks -> line points A and B (with the "same click again" filter),
-- default line, upload saving, class names, results table,
+- default line, upload saving, results table,
 - run_counting(): the exact core calls the Run button makes,
 - ProgressMeter: live FPS / elapsed time from the pipeline's progress callback.
 
@@ -21,18 +21,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from counter.constants import check_video_name
 from counter.export import write_csv
 from counter.pipeline import DetectorLike, Result, run
 from counter.types import Line, Point
-
-# COCO class ids -> names for the class multiselect (same ids as VEHICLE_CLASSES).
-# A test checks that the keys equal VEHICLE_CLASSES (the core's default).
-CLASS_NAMES: dict[int, str] = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
-
-# FR-1: MP4 only in the MVP. Streamlit's uploader with type=["mp4"] also lets
-# ".mpeg4" through (same container), so we accept it too and save it as .mp4.
-ALLOWED_SUFFIXES = (".mp4", ".mpeg4")
-
 
 # --------------------------------------------------------------------------
 # Line input
@@ -101,8 +93,7 @@ def save_upload(name: str, data: bytes, dest_dir: str | Path) -> Path:
       video always gets the same path, so a rerun does not write it again,
       and odd characters in user file names never reach the file system.
     """
-    if Path(name).suffix.lower() not in ALLOWED_SUFFIXES:
-        raise ValueError(f"{name!r} is not an MP4 file (allowed: .mp4, .mpeg4)")
+    check_video_name(name)  # counter.constants: same rule as the API
     if not data:
         raise ValueError(f"{name!r} is empty")
     dest = Path(dest_dir)
