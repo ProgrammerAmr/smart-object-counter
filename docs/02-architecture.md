@@ -21,8 +21,9 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 | `counting.py` | Emit an event for every genuine crossing, with direction (no library imports) | per frame: list of `TrackedObject` | list of `CrossingEvent` |
 | `detector.py` | Run YOLO + ByteTrack on one frame; adapter to `TrackedObject` (only module importing ultralytics) | BGR frame | list of `TrackedObject` |
 | `video_io.py` | Read frames and fps; write browser-playable mp4 | path | frames / file |
-| `annotate.py` | Draw overlay | frame, objects, line, counts | frame |
+| `annotate.py` | Draw overlay on a copy; applies `display_conf` (only place) | frame, objects, display_conf, line, counts | new frame |
 | `export.py` | Events to CSV | events | csv bytes |
+| `track_stats.py` | Track length / gap / class-change statistics to spot tracker problems (M3, reused for M5 evaluation; pure Python) | per frame: list of `TrackedObject` | `TrackSummary` per ID, `LengthStats` |
 | `pipeline.py` | Wire everything, report progress | video path + settings | `Result(events, counts, output_video, fps_stats)` |
 | `app/streamlit_app.py` | UI only | user actions | calls `pipeline.run` |
 
