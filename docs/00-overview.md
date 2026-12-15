@@ -36,7 +36,7 @@ flowchart LR
     A --> D["Decisions<br/>docs/adr (16 ADRs)"]
     D --> M["Milestones M0-M9<br/>docs/03, one branch + PR each"]
     M --> E["Evaluation<br/>docs/06, eval/"]
-    E -- "results change decisions<br/>(e.g. frame_step 3 -> 1)" --> D
+    E -->|results change decisions, e.g. frame_step 3 to 1| D
 ```
 
 1. **Requirements** (docs/01): problem, users, functional (FR-1..11) and non-functional requirements (NFR-1 accuracy <= 10 % error on an easy clip, NFR-2 30 s of video in <= 3 min on CPU, ...).

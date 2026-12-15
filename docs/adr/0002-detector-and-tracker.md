@@ -60,7 +60,7 @@ Reading the numbers (clues, not proof):
 
 Owner's visual check (docs/06, M3, "Owner's findings"), which closes the open points:
 - Two real ID switches were seen: #9 -> #62 (van, also bus <-> truck flicker) and #13 -> #71 (car). Both are in the far, dense top region of the frame, where vehicles are small and crowded. A longer `track_buffer` does not address that, so the defaults stay.
-- Consequence: the counting line goes in the lower third of the frame, where vehicles are big and separated (README usage guideline, M4).
+- Consequence: the counting line goes in the lower third of the frame, where vehicles are big and separated (README "Usage tips", M4).
 - Class flicker (36 tracks change class): per-class counts use each track's majority class over its whole life, not the class at the crossing frame. Decided in ADR-0010 (M4).
 - The short "truck/bus" tracks hypothesis (duplicate boxes on tracked cars) is not tuned away here. M4 lists suspicious event pairs as "possible duplicates"; M5 measures real counting accuracy. If either shows a problem near the line, this ADR is reopened.
 

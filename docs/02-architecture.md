@@ -32,7 +32,7 @@ flowchart LR
     user --> st
     user --> fl
     st --> uh --> pipe
-    fl -- "HTTP JSON / MP4 / CSV" --> api --> jobs --> pipe
+    fl -->|HTTP: JSON, MP4, CSV| api --> jobs --> pipe
     scripts --> pipe
     scripts --> evl
     pipe --> det
@@ -44,7 +44,7 @@ flowchart LR
     jobs --> exp
     vio --> files
     exp --> files
-    det -- "weights" --> files
+    det -->|weights| files
 ```
 
 ## (b) Data flow for one processed frame
@@ -59,8 +59,8 @@ flowchart LR
     e --> a["annotate.draw()<br/>boxes, IDs, line, live counts"]
     o --> a
     a --> w["H264Writer.write()<br/>ffmpeg process"]
-    e -. "after the last frame" .-> m["apply_majority_class()<br/>count_events(), possible_duplicates()"]
-    v -. "after the last frame" .-> m
+    e -.->|after the last frame| m["apply_majority_class()<br/>count_events(), possible_duplicates()"]
+    v -.->|after the last frame| m
     m --> r["Result: events, counts, video path, stats"]
     r --> x["export.write_csv()"]
 ```
@@ -149,7 +149,7 @@ stateDiagram-v2
     [*] --> running: POST /videos/{id}/jobs (201)
     running --> running: progress callback (0.0 to 1.0)
     running --> completed: run() returned and CSV written
-    running --> failed: any exception (error = "Type: message")
+    running --> failed: any exception, error text kept
     completed --> [*]
     failed --> [*]
 ```
@@ -233,6 +233,19 @@ Consequence: a crossing can be counted for a box that is hidden on screen at tha
 - Seeking needs HTTP Range (206). Starlette 1.10.0's `FileResponse` answers `Range` with 206 + `Content-Range` (test `test_video_supports_range_requests_for_seeking`), so there is no custom code. The CSV is sent with `Content-Disposition: attachment; filename="events.csv"`.
 - One job at a time, records in memory (lost on restart), files never deleted automatically: ADR-0011, ADR-0014.
 
+Example with curl (API running on port 8000; the sample clip, the M5 line, first 30 s; replace `<video_id>` and `<job_id>` with the ids you get back):
+```bash
+curl -F "file=@data/sample.mp4" http://localhost:8000/videos                   # -> {"video_id": "...", "width": 1280, ...}
+curl -o first.jpg http://localhost:8000/videos/<video_id>/first-frame
+curl -H "Content-Type: application/json" \
+     -d '{"line": {"a": {"x": 200, "y": 560}, "b": {"x": 1080, "y": 560}}, "frame_step": 1, "max_seconds": 30}' \
+     http://localhost:8000/videos/<video_id>/jobs                               # -> {"job_id": "..."}
+curl http://localhost:8000/jobs/<job_id>                                       # poll until "status": "completed"
+curl -o counted.mp4 http://localhost:8000/jobs/<job_id>/video
+curl -o events.csv  http://localhost:8000/jobs/<job_id>/events.csv
+```
+Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
+
 ## Ports
 | What | Port | Where it is set |
 |---|---|---|
@@ -266,4 +279,4 @@ smart-object-counter/
 | `data/outputs/` (top level) | scripts | `counted_*`, `eval_*`, `lineonly_*`, `tracking_*` videos and CSVs | yes (re-run the script) |
 | `data/jobs/uploads/`, `data/jobs/<job_id>/` | API | uploads and job outputs | yes, when the API is stopped (records are lost on restart anyway) |
 
-Nothing deletes these files automatically. Cleanup commands: README ("Clean up generated files") and docs/09.
+Nothing deletes these files automatically. Cleanup commands: README ("What lives in `data/` and how to clean it") and docs/09.

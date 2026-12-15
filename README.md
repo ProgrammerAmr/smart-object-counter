@@ -1,117 +1,160 @@
-# smart-object-counter
-Smart vehicle counter: YOLO detection + tracking + line-crossing counts (university CV project)
+# Smart Object Counter
 
-License: AGPL-3.0-only (see `LICENSE` and `docs/adr/0006-agpl-licensing.md`).
+Upload a traffic video, draw a line, and get how many vehicles crossed it, in each direction and per class (car, motorcycle, bus, truck). It runs on a normal laptop without a GPU: YOLO finds the vehicles, ByteTrack follows them, and our own tested logic decides when one really crossed the line.
 
-## Setup (CPU-only)
-Needs Python 3.10+. The venv lives outside the repo.
+University computer-vision project (team of 5), built step by step with requirements, architecture decisions, tests and measured results. Start with [docs/00-overview.md](docs/00-overview.md).
 
+## Screenshots
+
+<!-- Images to be recorded by the owner. Use the highway clip, or blur/crop number plates. Never publish readable plates from data/sample.mp4 (docs/samples.md). -->
+| File (to add) | What it should show |
+|---|---|
+| `docs/images/streamlit-results.png` | Streamlit after a run: annotated video frame with boxes, IDs, the yellow line and arrow, and the A->B / B->A / total metrics |
+| `docs/images/streamlit-line.png` | Streamlit step 2: first frame with A, B, the arrow, and the 4 number inputs |
+| `docs/images/flutter-results.png` | Flutter Web after a job: counts table, video player with seek bar, "Download events CSV" |
+| `docs/images/demo.gif` | Short GIF (10-20 s): upload -> draw line -> run -> result, in either UI |
+
+## Features
+- Upload an MP4, draw the counting line by clicking two points (or typing pixel numbers).
+- Choose classes, frame step (1-3), and "process only the first N seconds".
+- Annotated output video that plays (and seeks) in the browser: boxes, track IDs, the line, live counts.
+- Counts per direction (A->B, B->A), per class and total; CSV export with one row per crossing.
+- Two front ends on one core: **Streamlit** (v1) and **Flutter Web + FastAPI** (v2). Plus a command line.
+- Accuracy tools: blind hand count on a line-only video, comparison per direction and per 10 s window.
+
+## Quick start (Ubuntu, CPU only)
+Needs Python 3.10+ (tested with 3.12.3). The venv lives outside the repo.
+
+**1. Setup**
 ```bash
+git clone https://github.com/ProgrammerAmr/smart-object-counter.git ~/Projects/smart-object-counter
+cd ~/Projects/smart-object-counter
 python3 -m venv ~/venvs/smart-counter
 ~/venvs/smart-counter/bin/pip install -r requirements.txt
+~/venvs/smart-counter/bin/python -c "import torch; print(torch.__version__)"   # must end in +cpu
 ```
+`requirements.txt` takes PyTorch from the CPU-only index (ADR-0007) and installs our package in editable mode (ADR-0005).
 
-`requirements.txt` pulls the **CPU-only** PyTorch build from `https://download.pytorch.org/whl/cpu` (see the comment at its top and ADR-0007). Check:
-
+**2. Sample video and model weights**
 ```bash
-~/venvs/smart-counter/bin/python -c "import torch; print(torch.__version__)"   # ends in +cpu
+curl -L -o data/sample.mp4 https://videos.pexels.com/video-files/2103099/2103099-hd_1280_720_60fps.mp4
+~/venvs/smart-counter/bin/python scripts/run_detector.py data/sample.mp4 --frames 5
 ```
+The second command downloads `yolo26n.pt` to `data/models/` (needs internet once). After that everything works offline. Video source and license: [docs/samples.md](docs/samples.md).
 
-## Run the tests
+**3a. Run the Streamlit app (v1)**
 ```bash
-~/venvs/smart-counter/bin/python -m pytest -q
+~/venvs/smart-counter/bin/streamlit run app/streamlit_app.py
 ```
+Open http://localhost:8501. Upload `data/sample.mp4`, set A = (200, 560), B = (1080, 560), frame step 1, first 30 s, then Run. Expected: A->B 0, B->A 25.
 
-## Try the detector (M2)
-Download the sample clip as described in `docs/samples.md` to `data/sample.mp4`, then:
-
+**3b. Run the API + Flutter Web app (v2)**
+Needs Flutter **3.50.1** (stable, Dart 3.14.0) with Chrome (`flutter doctor`).
 ```bash
-~/venvs/smart-counter/bin/python scripts/run_detector.py data/sample.mp4 --frames 100
+# terminal 1, from the repo root
+~/venvs/smart-counter/bin/uvicorn api.main:app --port 8000
+# terminal 2
+cd flutter_app && flutter pub get && flutter run -d chrome --web-port 8080
 ```
+Open the app at exactly **http://localhost:8080** (not `127.0.0.1`: the API's CORS rule allows only this origin). API docs in the browser: http://localhost:8000/docs.
 
-The first run downloads `yolo26n.pt` to `data/models/` (gitignored). Measured speed: `docs/06-benchmarks.md`.
-
-## Count vehicles crossing a line (M4)
+**3c. Run from the command line**
 ```bash
-~/venvs/smart-counter/bin/python scripts/run_pipeline.py data/sample.mp4 \
-    --line 200,560,1080,560 --seconds 20
+~/venvs/smart-counter/bin/python scripts/run_pipeline.py data/sample.mp4 --line 200,560,1080,560 --seconds 20
 ```
-- `--line x1,y1,x2,y2`: the counting segment from A to B, in pixels of the original video. The video shows an arrow: a crossing in the arrow's direction is `A->B`, the other way is `B->A`.
-- `--step N`: process every Nth frame (default 1 = every frame, ADR-0009; 2 or 3 is faster but can miss fast vehicles). `--classes car,truck` limits the classes. `--seconds` processes only the start.
-- `--csv PATH`: also write the crossing events as CSV (`frame_index,time_s,track_id,class_name,direction`; class = the track's majority class).
-- Output: an H.264 MP4 in `data/outputs/` that plays in Chrome and Firefox (ADR-0008), plus a printed report (counts per direction and class, events, track stats, possible duplicates).
+Prints counts, events and track stats; writes an H.264 video to `data/outputs/`. Options: `--step N`, `--classes car,truck`, `--csv PATH`.
 
-**Where to draw the line:** in the **lower third** of the frame, across the lanes you want to count, where vehicles are big and separated. In M3, all ID switches happened in the far, dense top of the image (docs/06), and an ID switch right at the line can count one vehicle twice. Avoid places where vehicles stop on the line (queues) or where they are hidden behind others.
-
-"Possible duplicates" in the report are clues only (two different track IDs crossing within 0.5 s with overlapping boxes); check them in the video.
-
-## Run the app (M6)
+**4. Tests**
 ```bash
-/home/amor/venvs/smart-counter/bin/streamlit run app/streamlit_app.py
+~/venvs/smart-counter/bin/python -m pytest -m "not slow"   # 278 tests, ~5 s, no model
+~/venvs/smart-counter/bin/python -m pytest -m slow         # 2 end-to-end tests with the real model, ~2.5 min
+cd flutter_app && flutter analyze && flutter test          # 55 Dart tests
 ```
-Then open http://localhost:8501 in the browser.
 
-1. **Upload** an MP4 (max 200 MB, Streamlit's default limit). Files are saved in `data/uploads/`.
-2. **Line:** click two points on the first frame (1st = A, 2nd = B), or type the 4 numbers (pixels of the original video). The arrow on the preview shows the **A->B** direction: a vehicle crossing in the arrow's direction counts as A->B, the other way as B->A. See "Where to draw the line" above.
-3. **Settings:** classes; display confidence (hides boxes in the video only, never changes counting); frame step (1 = every frame; 2-3 is faster but can miss fast vehicles, ADR-0009); "first N seconds" (0 = whole video).
-4. **Run:** progress and live FPS, then the annotated video, the counts per direction and class, and a CSV download. Outputs are saved in `data/outputs/ui/`.
+Problems? See [docs/09-troubleshooting.md](docs/09-troubleshooting.md).
 
-Works offline once `data/models/yolo26n.pt` exists. To reproduce M5 in the app: `data/sample.mp4`, line A=(200, 560), B=(1080, 560), step 1, first 30 s gives A->B 0, B->A 25.
+## Usage tips
+- **Where to draw the line:** in the lower third of the frame, across the lanes you want, where vehicles are big and separated. ID switches happened only in the far, dense top region (docs/06, M3). Avoid places where vehicles queue on the line.
+- **Direction:** the arrow on the line shows A->B. A vehicle crossing in the arrow's direction counts as A->B, the other way as B->A.
+- **Frame step:** 1 (default) processes every frame. 2-3 is faster but missed a fast vehicle on a 30 fps clip (ADR-0009).
+- **"Possible duplicates"** in the results are clues (two IDs crossing within 0.5 s with overlapping boxes), not proof. Check those moments in the video.
+- **API, more detail:** endpoints, status codes and a curl example are in [docs/02-architecture.md](docs/02-architecture.md#http-api-for-flutter-web-v2-adr-0011-adr-0014). One job at a time; records are lost when the API stops.
 
-Tests: `pytest -m "not slow"` skips the end-to-end app test, which runs the real model (~75 s).
+## Measured results
+One laptop (Intel Xeon E-2176M, 6 cores, no GPU), 2026-12-15. Full tables and conditions: [docs/06-benchmarks.md](docs/06-benchmarks.md).
 
-## Run the API (M8, v2)
-An HTTP API for the Flutter Web app (M9). Contract: `docs/02-architecture.md` ("HTTP API for Flutter Web"); design: ADR-0011, ADR-0014. Start it **from the repo root** (so the `api` package can be imported):
+| What | Clip | Result | Where / when |
+|---|---|---|---|
+| NFR-1 accuracy (total error <= 10 %) | `sample`, 30 s, step 1 | 25 counted vs 25 by hand: 0 % (**pass**). Per 10 s window: -2 / -1 / +3 | docs/06 M5, hand count by the owner |
+| Accuracy, fast traffic | `highway`, 28 s | step 1: 8 / 8; step 3: 7 / 8 (one fast van missed) | docs/06 M5 |
+| NFR-2 speed (30 s of 720p in <= 180 s) | `sample`, 30 s, step 1 | 77 s, 23.2 processed FPS (**pass**), on AC | docs/06 M5 |
+| Same command, earlier | `sample`, 20 s, step 1 | 224 s, 5.35 FPS (would fail for 30 s); cause of the 4.5x gap unknown | docs/06 M4 |
+| Tests | - | 278 fast + 2 slow pytest, 55 Flutter tests, all green | M7 (this PR) |
 
+**Not measured:** a held-out test clip. `sample` was used during development and `highway` to choose the frame step, so how well it works on new videos is unknown.
+
+## Limitations
+Details and evidence: [docs/07-limitations-and-future-work.md](docs/07-limitations-and-future-work.md).
+- No held-out test clip: generalization to new videos is not measured.
+- Duplicate boxes on one vehicle can count it twice (confirmed once on `sample`).
+- Frame step 2-3 can miss fast vehicles.
+- Processing speed varied 4.5x between days; cause unknown.
+- An ID switch right at the line can lose a count.
+- One straight line only; fixed camera; recorded video only (not live); CPU only.
+- API: one job at a time, no cancel, records lost on restart, files never deleted automatically.
+- Tested only on Ubuntu; Windows not verified. A fresh install was not re-tested in M7 (the existing venv was used).
+
+## Project structure
+```
+smart-object-counter/
+├── src/counter/          core package: no UI code (ADR-0001)
+│   ├── types.py          shared dataclasses (Point, Line, TrackedObject, CrossingEvent)
+│   ├── constants.py      vehicle classes, allowed video suffixes (ADR-0016)
+│   ├── counting.py       LineCounter: our crossing logic, pure Python
+│   ├── detector.py       YOLO + ByteTrack -> TrackedObject (only ultralytics import)
+│   ├── video_io.py       read frames, H.264 writer, first frame, JPEG
+│   ├── annotate.py       draw boxes, IDs, line, arrow, counts
+│   ├── events.py         majority class, counts, duplicate clues
+│   ├── export.py         CSV
+│   ├── evaluation.py     compare with a hand count (NFR-1)
+│   ├── track_stats.py    tracker health statistics
+│   └── pipeline.py       run(): wires everything
+├── app/                  Streamlit UI (v1)
+├── api/                  FastAPI adapter (v2)
+├── flutter_app/          Flutter Web UI (v2): lib/, test/, web/
+├── scripts/              CLI: run_pipeline, run_detector, check_tracking, measure_motion, render_line_only, evaluate
+├── tests/                pytest (fast tests need no model; -m slow uses the real one)
+├── eval/                 hand-counted ground truth (numbers only) + counting guide
+├── configs/              ByteTrack variant used only for the M3 comparison
+├── docs/                 documentation (below)
+└── data/                 gitignored: models, clips, uploads, outputs, jobs
+```
+
+### What lives in `data/` and how to clean it
+Only `data/.gitkeep` is tracked. `models/` (weights), `sample.mp4` and `clip2_download/` (test clips), `uploads/` and `outputs/ui/` (Streamlit), `outputs/` (scripts), `jobs/` (API). Nothing is deleted automatically. To free space (stop the API first):
 ```bash
-cd ~/Projects/smart-object-counter
-/home/amor/venvs/smart-counter/bin/uvicorn api.main:app --port 8000
+rm -rf data/uploads/* data/outputs/ui/* data/jobs/*
+rm -f data/outputs/*.mp4 data/outputs/*.csv
 ```
-Interactive docs (try every endpoint in the browser): http://localhost:8000/docs
+Table with every folder: [docs/02-architecture.md](docs/02-architecture.md#what-lives-in-data-gitignored-only-datagitkeep-is-tracked).
 
-Example with curl (the sample clip, the M5 line, first 30 s):
-```bash
-curl -F "file=@data/sample.mp4" http://localhost:8000/videos                   # -> {"video_id": "...", "width": 1280, ...}
-curl -o first.jpg http://localhost:8000/videos/<video_id>/first-frame
-curl -H "Content-Type: application/json" \
-     -d '{"line": {"a": {"x": 200, "y": 560}, "b": {"x": 1080, "y": 560}}, "frame_step": 1, "max_seconds": 30}' \
-     http://localhost:8000/videos/<video_id>/jobs                               # -> {"job_id": "..."}
-curl http://localhost:8000/jobs/<job_id>                                       # poll until "status": "completed"
-curl -o counted.mp4 http://localhost:8000/jobs/<job_id>/video
-curl -o events.csv  http://localhost:8000/jobs/<job_id>/events.csv
-```
-- One job at a time (a second one gets 409 until the first ends). Files go to `data/jobs/` (never deleted automatically); job records live in memory and are lost when the server stops.
-- CORS allows only `http://localhost:8080` (Flutter's dev server). `curl` and `/docs` are not affected.
-- Tests: `pytest tests/test_api.py -m "not slow"` (fake detector, seconds); `-m slow` runs the real model through HTTP (~1.5 min).
+## Documentation
+| Doc | For |
+|---|---|
+| [00 Overview](docs/00-overview.md) | The story: problem, scope, how we built it, milestones |
+| [01 Requirements](docs/01-requirements.md) | FR/NFR, use cases, traceability matrix |
+| [02 Architecture](docs/02-architecture.md) | Diagrams, modules, API contract, dependency rules |
+| [03 Milestones](docs/03-milestones.md) | M0-M9 and their status |
+| [04 Module guide](docs/04-module-guide.md) | Every file explained, with exam questions |
+| [05 Counting algorithm](docs/05-counting-algorithm.md) | The counting spec and a worked example |
+| [06 Benchmarks](docs/06-benchmarks.md) | Speed and accuracy measurements |
+| [07 Limitations and future work](docs/07-limitations-and-future-work.md) | What doesn't work, what's next |
+| [08 Team study guide](docs/08-team-study-guide.md) | 5-minute pitch, glossary, Q&A |
+| [09 Troubleshooting](docs/09-troubleshooting.md) | Common errors and fixes |
+| [10 Development workflow](docs/10-development-workflow.md) | How we worked, AI agents, owner decisions |
+| [11 Tracking concepts](docs/11-tracking-concepts.md) | How ByteTrack works |
+| [ADR index](docs/adr/README.md) | All 16 design decisions |
+| [Sample videos](docs/samples.md), [eval/README.md](eval/README.md), [CHANGELOG](CHANGELOG.md) | Data sources, hand-count guide, history |
 
-## Run the Flutter app (M9, v2)
-A Flutter Web front end with the same steps as the Streamlit app, talking to the API above over HTTP only. Design: ADR-0011, ADR-0015.
-
-Needs **Flutter 3.50.1** (stable, Dart 3.14.0), installed outside the repo; `flutter --version` must show it, and `flutter doctor` must list Chrome. Do not `flutter upgrade` during v2.
-
-```bash
-# terminal 1: the API (repo root)
-cd ~/Projects/smart-object-counter
-/home/amor/venvs/smart-counter/bin/uvicorn api.main:app --port 8000
-
-# terminal 2: the app
-cd ~/Projects/smart-object-counter/flutter_app
-flutter pub get
-flutter run -d chrome --web-port 8080
-```
-- The port must be **8080** and the page must be opened as **http://localhost:8080** (not `127.0.0.1`): the API's CORS rule allows only that origin. Otherwise the app says "Cannot reach the API".
-- Another API address: `flutter run -d chrome --web-port 8080 --dart-define=API_BASE_URL=http://localhost:9000`.
-- Tests (Dart VM, no browser or server): `cd flutter_app && flutter analyze && flutter test`.
-- Manual browser check:
-  1. Upload `data/sample.mp4`. Tap A and B, also with the window made narrow and wide: taps on the dark bars do nothing.
-  2. Type the M5 line (200, 560) -> (1080, 560), frame step 1, first 30 s, then Start. Expected: A->B 0, B->A 25, as in M5/M6/M8.
-  3. Play the video and drag the seek bar: the DevTools Network tab shows `206`.
-  4. "Download events CSV" saves `events.csv`.
-  5. Stop the API: you get a clear message. A second Start from another tab while a job runs gives the 409 message.
-
-## Measure accuracy against a hand count (M5)
-1. `scripts/render_line_only.py eval/ground_truth/sample.json` writes a video with only the line, the arrow and a timestamp.
-2. Count by hand with the guide in `eval/README.md` and fill in the JSON.
-3. `scripts/evaluate.py eval/ground_truth/sample.json` runs the counter with the same line and prints system vs hand count per direction (and per class / 10 s window, if counted), the error, and the NFR-1 verdict.
-
-Method and limits: ADR-0012. Results: `docs/06-benchmarks.md` (M5).
+## License
+**AGPL-3.0-only** (see `LICENSE`). Why: Ultralytics YOLO (code and pretrained weights) is licensed under AGPL-3.0, and using it requires the whole project to be AGPL-3.0 or an Ultralytics Enterprise License. We chose AGPL-3.0 (ADR-0006). This means anyone may use, change and share this code under the same license, and anyone who offers a changed version over a network must offer its source code too. This is a summary, not legal advice.
