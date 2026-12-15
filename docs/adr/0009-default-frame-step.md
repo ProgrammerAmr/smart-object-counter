@@ -32,3 +32,6 @@ Why 3 and not 2: step 2 meets NFR-2 by only 3 s on this laptop, with a 20 s extr
 - Counting parameters count processed frames: `confirm_frames` 2 = 0.1 s and `forget_after_frames` 60 = 3 s at step 3 / 60 fps. ByteTrack's `track_buffer` 30 = 1.5 s. `check_forget_after()` still holds (both in processed frames).
 - On a 30 fps video, step 3 = 10 processed fps: vehicles move twice as far per processed frame as in this test. Measure on fast traffic and on 30 fps clips in M5; lower the step if crossings are missed.
 - The output video is choppier (20 fps for a 60 fps source); fine for checking counts.
+
+## Note (M5, 2026-12-15): the timings above were measured on battery
+The laptop ran on battery during M2-M4 (docs/06, "Speed re-check"). On AC the same commands are about 4.5x faster: step 1 would take ~81 s for 30 s of video and pass NFR-2 easily. So "step 1 fails NFR-2" is true on battery only. The decision is **not** changed here: the default stays 3 until the owner reviews the M5 numbers (speed on AC/battery, and step 1 vs 3 on the fast clip `highway`).

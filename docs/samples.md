@@ -26,7 +26,7 @@ sha256sum data/sample.mp4
 - How we use it: local testing and benchmarking only. It is not committed, not redistributed, and not used to train models, so it fits the license. It does not affect the code's AGPL-3.0 license (the video is input data, not part of the program).
 - Number plates are readable in the clip. Do not publish crops or frames that show them.
 
-## Clip 2 candidate (M5): proposed, awaiting the owner's OK
+## data/clip2_download/highway_heavy.mp4 (M5 clip 2, `highway`)
 | Field | Value |
 |---|---|
 | Title | Highway with Heavy Traffic |
@@ -46,6 +46,15 @@ What it means for M5:
 - It is far too slow to make a vehicle cross twice (vehicles move hundreds of px/s) or to confuse ByteTrack.
 - The only effect: the line slides about 55 px along the road during the clip, so the lanes it spans (and how close it is to the trees) change a little. Pick the line with this in mind.
 
-Status: proposed, not used yet. The plan was to stop and ask if the camera moves.
+Status: **used** as M5 clip 2 (owner's OK, 2026-12-15), with the tilt recorded here. Because of the tilt, the M5 line counts only the near carriageway (docs/06, M5).
+
+Traffic speed vs `sample` (docs/06, M5): median 353 px/s vs 30 px/s; 5.3 vs 0.34 box heights per second.
+
+Get it:
+```bash
+mkdir -p data/clip2_download
+curl -L -o data/clip2_download/highway_heavy.mp4 https://videos.pexels.com/video-files/11014949/11014949-hd_1920_1080_30fps.mp4
+sha256sum data/clip2_download/highway_heavy.mp4
+```
 
 Also rejected while searching (from the page or the file header): Pixabay 27260 "Highway Traffic" (fixed camera, but only 11.2 s, 29.97 fps); Pexels 8996085 and 16589518 (30 fps but 11-13 s); Pexels 3696060, 5057529, 6269483, 38854045 (24-25 fps).

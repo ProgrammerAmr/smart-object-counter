@@ -11,6 +11,7 @@ We check the counter against a person's count (NFR-1: error <= 10 % on an easy c
    ```bash
    ~/venvs/smart-counter/bin/python scripts/render_line_only.py eval/ground_truth/sample.json
    ```
+   The same for clip 2: `eval/ground_truth/highway.json` (counts only the **near** carriageway, the road closest to the camera).
    The line and the seconds come from the JSON. To move the line, edit the JSON first, then render again.
 2. Count by hand with the guide below. Fill in the JSON.
 3. Compare:

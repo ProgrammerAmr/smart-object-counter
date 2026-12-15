@@ -127,9 +127,41 @@ python scripts/evaluate.py eval/ground_truth/sample.json            # default fr
 | Clip | Ground truth | Seconds | Line | Role |
 |---|---|---|---|---|
 | `sample` (docs/samples.md) | `eval/ground_truth/sample.json` | 0-30 s | (200, 560) -> (1080, 560), lower third, near carriageway (same as M4) | easy clip, NFR-1 judged |
-| clip 2 (30 fps, faster traffic) | proposed: Pexels 11014949, awaiting the owner's OK | 0-28 s | to choose | measured only (ADR-0009 caveat) |
+| `highway` (Pexels 11014949, docs/samples.md) | `eval/ground_truth/highway.json` | 0-28 s | (340, 720) -> (340, 1075): vertical, **near carriageway only** | measured only, steps 1 and 3 (ADR-0009 caveat) |
 
-Clip 2 candidate: Pexels 11014949 (29.97 fps, 28.4 s, free-flowing traffic). The camera drifts slowly (dy -55 px, dx -10 px by the end, measured with phase correlation). That does not affect the error (person and system count the same pixel line on the same frames) or step 1 vs 3, but the line slides ~55 px along the road. Details in docs/samples.md.
+**Is clip 2's traffic really faster?** Yes. Command: `python scripts/measure_motion.py <video> --seconds 10` (tracker only, every frame, no line, no counting). Speed of each track = straight-line distance of its bottom-center point from its first to its last sighting / time; tracks seen for < 1 s are ignored. "Box heights" = that speed divided by the track's mean box height (what matters for ByteTrack's IoU matching, and fair between 720p and 1080p).
+
+| First 10 s | Tracks measured | px / s (median / p75 / p90) | box heights / s (median / p75 / p90) | box heights per processed frame at step 3 (median) |
+|---|---|---|---|---|
+| `sample` (60 fps) | 39 of 65 IDs | 30 / 40 / 46 | 0.34 / 0.44 / 0.57 | 0.017 |
+| `highway` (29.97 fps) | 9 of 67 IDs | 353 / 390 / 412 | 5.30 / 8.01 / 8.04 | **0.531** |
+
+At step 3, a typical vehicle in `highway` moves about half its own height between two processed frames; in `sample` under 2 %. So `highway` does test the ADR-0009 caveat. Caveat: only 9 of 67 tracks lasted >= 1 s (fast vehicles cross the view quickly; trees hide parts of the road), so its numbers rest on few tracks. The camera tilt (about 2 px/s, docs/samples.md) is negligible next to 353 px/s.
+
+**Why only the near carriageway:** the camera tilts about 55 px up over the clip, so every road slides 55 px in the image. A line end must stay in an empty area the whole time. The grass median between the two main carriageways is about 85 px tall, so A=(340, 720) stays in it; B is below the near road's edge. The far side has only a narrow rail (~20 px) next to a side road: a line end there would cover part of the side road, or miss a lane, for part of the clip. Trade-off: the near carriageway has light traffic, so expect few events.
+
+### Speed re-check: M2-M4 ran on battery (2026-12-15)
+The blind M5 run on `sample` reported **22.78 processed FPS** (600 frames in 26.3 s, step 3). M4 had reported **4.78** for the same clip and step. Same formula in both: `processing_fps = frames_processed / elapsed_s`, where `elapsed_s` is the whole `pipeline.run()` call (model load, warm-up, decoding, tracking, counting, drawing, H.264 writing), timed with `time.perf_counter()`.
+
+It is **not** a reporting difference and **not** a change in what runs:
+- No commit has touched `pipeline.py`, `detector.py` or `video_io.py` since M4 (`git log`). Same versions: torch 2.15.0+cpu, ultralytics 8.4.237.
+- Same work: the exact M4 command (`--seconds 20 --step 3`) again processes **400 frames** (source frames 0, 3, ..., 1197), same 4 classes, same model, imgsz 640.
+- The M2 detector-only benchmark (`run_detector.py --frames 100`, which uses no M4 code at all) is faster by the same factor.
+
+| Measurement (same command) | Then | Now (on AC) |
+|---|---|---|
+| M2: `detector.track()` per frame, frames 1-99 | 136-141 ms = 7.1-7.3 FPS | 30.6 ms = 32.7 FPS |
+| M2: warm-up (first frame) | 5.2-5.6 s | 1.08 s |
+| M4 step 1, 20 s: 1200 frames | 224.1 s = 5.35 FPS | 53.8 s = 22.30 FPS |
+| M4 step 2, 20 s: 600 frames | 118.0 s = 5.09 FPS | 30.3 s = 19.82 FPS |
+| M4 step 3, 20 s: 400 frames | 83.7 s = 4.78 FPS | 17.9 s = 22.36 FPS (`/usr/bin/time`: 774 % CPU) |
+
+**Cause (very likely):** the machine's power state. upower's battery history shows the laptop **on battery from 19:39 (Dec 14) to 03:21 (Dec 15)**, charge 63 % -> 12 %: M2, M3 and M4 were all measured in that window. All "now" runs were on AC (`/sys/class/power_supply/AC/online` = 1, cores at ~4.1 GHz, `balanced` platform profile). Laptop CPUs are power-limited on battery. Not proven by a controlled test: running `run_detector.py --frames 100` once on battery and once on AC would confirm it.
+
+Consequences (no change made; decision for the owner):
+- **NFR-2 on AC**, extrapolated as in M4 (1800 / step / FPS): step 1 = 81 s, step 2 = 45 s, step 3 = 27 s, all far below 180 s. On battery (the M4 numbers) only steps 2 and 3 pass.
+- **ADR-0009** chose step 3 partly because step 1 failed NFR-2. That reason holds on battery, not on AC. The default stays 3 until the owner decides (see the note in ADR-0009).
+- All speed numbers in this file need the power state next to them. M2-M4 = battery; M5 = AC.
 
 ### Results
 | Clip | Step | Direction | System | Truth | Error | % |
@@ -137,5 +169,9 @@ Clip 2 candidate: Pexels 11014949 (29.97 fps, 28.4 s, free-flowing traffic). The
 | sample | 3 | A->B | (held back) | (to count) | | |
 | sample | 3 | B->A | (held back) | (to count) | | |
 | sample | 3 | total | (held back) | (to count) | | |
+| highway | 1 | A->B / B->A / total | (held back) | (to count) | | |
+| highway | 3 | A->B / B->A / total | (held back) | (to count) | | |
+
+Step 1 vs step 3 on `highway` (events matched by time): run, held back until the hand count is in.
 
 NFR-1 verdict: pending.
