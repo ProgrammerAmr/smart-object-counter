@@ -95,6 +95,8 @@ def parse_ground_truth(data: dict[str, Any]) -> GroundTruth:
     if seconds <= 0 or window_s <= 0:
         raise ValueError("seconds and window_s must be > 0")
 
+    if not isinstance(data["line"], dict):
+        raise ValueError("line: expected {'a': {...}, 'b': {...}}")
     line = Line(
         _point(data["line"].get("a"), "line.a"), _point(data["line"].get("b"), "line.b")
     )

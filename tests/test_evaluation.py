@@ -83,6 +83,7 @@ def test_null_counts_mean_not_counted_yet() -> None:
         ({"windows": {"A->B": [1, 1], "B->A": [5, 5]}}, "3 numbers"),
         ({"windows": {"A->B": [1, 1, 1], "B->A": [5, 5, 0]}}, "add up"),
         ({"seconds": 0}, "> 0"),
+        ({"line": [0, 100, 200, 100]}, "line"),
     ],
 )
 def test_bad_fields_raise(changes: dict[str, Any], message: str) -> None:

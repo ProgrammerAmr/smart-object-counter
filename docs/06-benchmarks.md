@@ -127,9 +127,9 @@ python scripts/evaluate.py eval/ground_truth/sample.json            # default fr
 | Clip | Ground truth | Seconds | Line | Role |
 |---|---|---|---|---|
 | `sample` (docs/samples.md) | `eval/ground_truth/sample.json` | 0-30 s | (200, 560) -> (1080, 560), lower third, near carriageway (same as M4) | easy clip, NFR-1 judged |
-| clip 2 (30 fps, faster traffic) | to choose | | | measured only (ADR-0009 caveat) |
+| clip 2 (30 fps, faster traffic) | proposed: Pexels 11014949, awaiting the owner's OK | 0-28 s | to choose | measured only (ADR-0009 caveat) |
 
-Clip 2 candidate rejected: Pexels 11014949 (29.97 fps, 28.4 s, free-flowing traffic) has a **moving camera**: measured with phase correlation against frame 0, the image drifts steadily to dy = -55 px, dx = -10 px by the end (about 5 % of the frame height). A fixed line would slide across the road during the clip. Details in docs/samples.md.
+Clip 2 candidate: Pexels 11014949 (29.97 fps, 28.4 s, free-flowing traffic). The camera drifts slowly (dy -55 px, dx -10 px by the end, measured with phase correlation). That does not affect the error (person and system count the same pixel line on the same frames) or step 1 vs 3, but the line slides ~55 px along the road. Details in docs/samples.md.
 
 ### Results
 | Clip | Step | Direction | System | Truth | Error | % |

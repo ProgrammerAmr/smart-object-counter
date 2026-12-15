@@ -26,7 +26,7 @@ sha256sum data/sample.mp4
 - How we use it: local testing and benchmarking only. It is not committed, not redistributed, and not used to train models, so it fits the license. It does not affect the code's AGPL-3.0 license (the video is input data, not part of the program).
 - Number plates are readable in the clip. Do not publish crops or frames that show them.
 
-## Clip 2 candidate (M5): checked, NOT used
+## Clip 2 candidate (M5): proposed, awaiting the owner's OK
 | Field | Value |
 |---|---|
 | Title | Highway with Heavy Traffic |
@@ -38,6 +38,14 @@ sha256sum data/sample.mp4
 | Downloaded | 2026-12-15, to `data/clip2_download/` (gitignored) |
 | License | Pexels License (same terms as above) |
 
-**Why not used:** the camera is not fixed. Image shift against frame 0 (OpenCV phase correlation): dy = -7 px at 2 s, -32 px at 10 s, -44 px at 20 s, -55 px at 28.4 s; dx reaches -10 px. A counting line fixed in pixels would slide about 55 px across the road during the clip, which mixes camera motion into the counting error.
+**Camera drift (measured):** the camera is not perfectly fixed. Image shift against frame 0 (OpenCV phase correlation): dy = -7 px at 2 s, -32 px at 10 s, -44 px at 20 s, -55 px at 28.4 s; dx reaches -10 px. That is a slow drift of about 2 px/s.
+
+What it means for M5:
+- It does **not** enter the count error: the hand count (on the line-only video) and the system count the same pixel line on the same frames.
+- It does **not** matter for step 1 vs step 3: that compares the system with itself.
+- It is far too slow to make a vehicle cross twice (vehicles move hundreds of px/s) or to confuse ByteTrack.
+- The only effect: the line slides about 55 px along the road during the clip, so the lanes it spans (and how close it is to the trees) change a little. Pick the line with this in mind.
+
+Status: proposed, not used yet. The plan was to stop and ask if the camera moves.
 
 Also rejected while searching (from the page or the file header): Pixabay 27260 "Highway Traffic" (fixed camera, but only 11.2 s, 29.97 fps); Pexels 8996085 and 16589518 (30 fps but 11-13 s); Pexels 3696060, 5057529, 6269483, 38854045 (24-25 fps).

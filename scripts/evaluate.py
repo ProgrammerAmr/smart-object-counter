@@ -59,7 +59,7 @@ def main() -> None:
                  weights=args.weights, max_seconds=gt.seconds)  # fmt: skip
     if args.csv is not None:
         write_csv(result.events, args.csv)
-    report(gt, args.step, result, args.csv)
+    report(gt, video, args.step, result, args.csv)
 
 
 def fmt_row(row: Row) -> str:
@@ -74,11 +74,13 @@ def table(title: str, rows: list[Row]) -> None:
         print(fmt_row(row))
 
 
-def report(gt: GroundTruth, step: int, result: Result, csv_path: Path | None) -> None:
+def report(
+    gt: GroundTruth, video: Path, step: int, result: Result, csv_path: Path | None
+) -> None:
     s = result.stats
     print()
     print(f"=== Evaluation: {gt.clip} ===")
-    print(f"video        : {gt.video_file} @ {s.source_fps:.2f} fps, first {gt.seconds:g} s "
+    print(f"video        : {video} @ {s.source_fps:.2f} fps, first {gt.seconds:g} s "
           f"({s.source_frames} source frames)")  # fmt: skip
     print(
         f"line         : A=({gt.line.a.x:g}, {gt.line.a.y:g}) -> B=({gt.line.b.x:g}, {gt.line.b.y:g})"
