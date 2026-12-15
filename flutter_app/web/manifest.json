@@ -1,11 +1,11 @@
 {
-    "name": "smart_counter_web",
-    "short_name": "smart_counter_web",
+    "name": "Smart Object Counter",
+    "short_name": "Object Counter",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Smart Object Counter: Flutter Web front end (talks to the FastAPI app only).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

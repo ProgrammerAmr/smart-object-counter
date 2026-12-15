@@ -1,20 +1,25 @@
 name: smart_counter_web
-description: "A new Flutter project."
+description: "Smart Object Counter: Flutter Web front end (talks to the FastAPI app only)."
 publish_to: 'none'
 version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
+  flutter: ">=3.50.1" # pinned to 3.50.1 in ADR-0015 / README (pubspec can only set a minimum)
 
 dependencies:
+  file_picker: 13.6.3
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  http: 1.7.0
+  material_ui: 1.14.0
+  url_launcher: 6.3.3
+  video_player: 2.14.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: 6.0.0
 
 flutter:
   uses-material-design: true
