@@ -1,6 +1,6 @@
 # ADR-0002: Ultralytics YOLO with its built-in ByteTrack
 
-- Status: accepted (owner decision, 2026-12-14). Re-check speed and ID stability in milestone M3.
+- Status: accepted (owner decision, 2026-12-14). M3 evidence added 2026-12-15: ByteTrack defaults kept; a `track_buffer` 60 change was measured and is **not** proposed. Final confirmation waits for the owner's visual check (docs/06, M3).
 - Date: 2026-12-14
 
 ## Context
@@ -37,6 +37,31 @@ Pin the exact version in `requirements.txt` at M2 (when Ultralytics is first int
 - ByteTrack's matching needs the `lap` package; if missing, Ultralytics pip-installs it at the first `track()` call. Pinned in `requirements.txt`.
 - With `persist=True` the tracker never resets itself (`trackers/track.py`: the reset only runs `if not persist`). A new `Detector` creates a new model, predictor and tracker. So one `Detector` = one video (see `docs/02-architecture.md`).
 - Track IDs are not contiguous: `STrack.activate()` takes a new ID for every new candidate track, but only confirmed (`is_activated`) tracks are returned (`trackers/byte_tracker.py`), so unconfirmed candidates leave gaps. On the sample, 100 frames showed 25 distinct IDs with the highest being 71.
+
+## M3 evidence: ByteTrack parameters (2026-12-15)
+Commands and full numbers: `docs/06-benchmarks.md`, section M3. First 20 s of `data/sample.mp4` (1200 frames at 60 fps), every frame processed, `yolo26n.pt`, imgsz 640. Runs are deterministic on CPU, so both configs saw the exact same detections.
+
+Why test `track_buffer` only: at 60 fps the default 30 frames is just 0.5 s of occlusion (M2 note in docs/06). It was the main suspected weakness. No other parameter was touched.
+
+| Metric | default (`track_buffer` 30) | `configs/bytetrack_buffer60.yaml` |
+|---|---|---|
+| Unique track IDs | 131 | 129 |
+| Short tracks (< 10 frames) | 35 | 35 (same frames) |
+| Tracks with gaps (recovered with the same id) | 36 | 39 |
+| Track length median / p90 | 50 / 533 | 50 / 569 |
+| Tracks that changed class | 36 | 36 |
+
+Reading the numbers (clues, not proof):
+- Buffer 60 changes almost nothing on this clip: 2 fewer IDs, 3 more recovered gaps. The 35 short tracks are identical, so they do not come from tracks expiring too early.
+- Fewer IDs would not prove buffer 60 is better anyway: a longer buffer can also re-attach an old ID to a different car.
+- Buffer 60 has a cost outside the tracker: `CounterConfig.forget_after_frames` is 60 and `check_forget_after()` warns when `forget_after_frames <= track_buffer` (the buffer-60 run printed that warning). Adopting it would also mean raising `forget_after_frames` (e.g. 90-120), so the change touches tracker AND counter.
+
+**Decision (provisional): keep the `bytetrack.yaml` defaults.** The evidence does not justify buffer 60. `configs/bytetrack_buffer60.yaml` stays in the repo only to reproduce this comparison; the code default is unchanged.
+
+Open points for the owner's visual check (docs/06, M3, "Owner's findings"):
+- 27 of 35 short tracks are truck/bus, 28 of 35 start and end mid-image. Hypothesis: short duplicate "truck" boxes on cars that are already tracked, not ID switches. If confirmed, the lever is detection-side (e.g. a higher `new_track_thresh`, or class filtering), not `track_buffer`. Any such change gets its own before/after run first.
+- 36 tracks change class (car <-> truck): per-class counts in M4/M5 should use each track's most frequent class, not the class at the crossing frame. To decide in M4.
+- If the video shows real ID switches or swaps near where the line will go, this ADR is reopened.
 
 ## Alternatives considered
 - Standalone `trackers` package (Apache-2.0): swappable trackers, cleaner license split, but one more dependency and API.
