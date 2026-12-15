@@ -98,6 +98,10 @@ def test_save_upload_names_by_content_and_does_not_rewrite(tmp_path: Path) -> No
     assert save_upload("x.mp4", b"abd", tmp_path) != p1
 
 
+def test_save_upload_accepts_mpeg4_and_saves_it_as_mp4(tmp_path: Path) -> None:
+    assert save_upload("clip.MPEG4", b"abc", tmp_path).suffix == ".mp4"
+
+
 @pytest.mark.parametrize("name", ["clip.avi", "clip.mp4.txt", "clip", "notes.csv"])
 def test_save_upload_rejects_other_file_types(tmp_path: Path, name: str) -> None:
     with pytest.raises(ValueError, match="not an MP4"):
