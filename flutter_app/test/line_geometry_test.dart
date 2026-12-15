@@ -119,6 +119,48 @@ void main() {
     );
   });
 
+  group('directionArrow (values from the Python core direction_arrow)', () {
+    void same(Offset a, Offset b, Offset start, Offset end) {
+      final arrow = directionArrow(a, b)!;
+      expect((arrow.$1 - start).distance, lessThan(1e-9));
+      expect((arrow.$2 - end).distance, lessThan(1e-9));
+    }
+
+    test('horizontal line A left, B right: arrow points up', () {
+      same(
+        const Offset(0, 0),
+        const Offset(10, 0),
+        const Offset(5, 20),
+        const Offset(5, -20),
+      );
+      same(
+        const Offset(200, 560),
+        const Offset(1080, 560),
+        const Offset(640, 580),
+        const Offset(640, 540),
+      );
+    });
+
+    test('vertical and slanted lines', () {
+      same(
+        const Offset(100, 100),
+        const Offset(100, 300),
+        const Offset(80, 200),
+        const Offset(120, 200),
+      );
+      same(
+        const Offset(0, 0),
+        const Offset(30, 40),
+        const Offset(-1, 32),
+        const Offset(31, 8),
+      );
+    });
+
+    test('zero-length line -> null', () {
+      expect(directionArrow(const Offset(3, 3), const Offset(3, 3)), isNull);
+    });
+  });
+
   group('defaultLine', () {
     test('same values as ui_helpers.default_line for 1280 x 720', () {
       expect(defaultLine(1280, 720), (

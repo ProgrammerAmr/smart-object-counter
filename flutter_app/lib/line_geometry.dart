@@ -88,6 +88,23 @@ Offset videoToDisplay(VideoPoint point, Size box, Size video) {
   return Offset(shown.left + point.x * scale, shown.top + point.y * scale);
 }
 
+/// The A->B direction arrow, the same rule as the core's
+/// `annotate.direction_arrow` (docs/05): it sits at the middle of the line,
+/// at a right angle to it, and points from side "+" to side "-", where
+/// side "+" is the direction of the normal (-dy, dx). A vehicle that crosses
+/// the line the way the arrow points is counted as A->B.
+/// Works in display pixels too: BoxFit.contain scales x and y by the SAME
+/// factor, so right angles and sides stay the same. Returns (start, end), or
+/// null for a zero-length line.
+(Offset, Offset)? directionArrow(Offset a, Offset b, {double length = 40}) {
+  final d = b - a;
+  if (d.distance == 0) return null;
+  final normal = Offset(-d.dy, d.dx) / d.distance; // unit normal towards side +
+  final middle = (a + b) / 2;
+  final half = normal * (length / 2);
+  return (middle + half, middle - half);
+}
+
 /// The line the app starts with: horizontal, in the middle of the lower
 /// third, from 15 % to 85 % of the width. Same rule as the Streamlit app's
 /// `ui_helpers.default_line` (equal results for common sizes like 1280 x 720
