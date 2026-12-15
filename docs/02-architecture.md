@@ -35,6 +35,7 @@ Offline pipeline: video file -> frames -> detect -> track -> count -> annotate -
 | `app/ui_helpers.py` | Pure helpers of the UI, tested without Streamlit: display -> video pixels, two clicks -> A/B, uploads, `run_counting()` (= `pipeline.run` + CSV into `data/outputs/ui/`), live progress/FPS | clicks, uploaded bytes, settings | `Point`s, file paths, `RunOutput` |
 | `api/main.py` (v2, M8) | HTTP adapter for Flutter, no CV logic (ADR-0011, ADR-0014): the 6 endpoints, Pydantic body, CORS, errors -> 400/404/409 | HTTP requests | JSON, JPEG, MP4, CSV |
 | `api/jobs.py` (v2, M8) | `JobManager`: uploads + jobs in memory behind one lock, one background thread per job running `pipeline.run` + `export.write_csv`; `check_job_input()` | upload stream, line, classes, frame_step, max_seconds | `VideoRecord`, `Job` |
+| `flutter_app/lib/` (v2, M9, ADR-0015) | Flutter Web UI, HTTP only: `api_client.dart` (the only HTTP code, 201/200 checks, error messages), `models.dart` (JSON -> Dart), `line_geometry.dart` (pure: `BoxFit.contain` tap mapping with scale + letterbox offset, inverse for drawing, A->B arrow = `annotate.direction_arrow` rule, light line check), `line_painter.dart`, `counter_screen.dart` (the page, `setState`, polling loop), `video_view.dart` (play + seek), `counts_table.dart`, `config.dart` (base URL) | taps, typed numbers, picked file bytes | HTTP calls to `api/` |
 
 ## Counting logic (the part to master)
 Full spec: `docs/05-counting-algorithm.md`. Decisions: ADR-0003 (event-based with hysteresis and debounce), ADR-0004 (counting consumes plain `TrackedObject`s, only `detector.py` imports ultralytics). Tracking background: `docs/04-tracking-concepts.md`.
@@ -85,7 +86,7 @@ smart-object-counter/
   src/counter/   (core)
   app/           (streamlit)
   api/           (v2: FastAPI adapter, imports the core)
-  flutter_app/   (v2: Flutter Web, talks to api/ over HTTP only)
+  flutter_app/   (v2, M9: Flutter Web, talks to api/ over HTTP only; lib/, test/, web/)
   tests/         (pytest; test_counting.py needs no video or model)
   docs/          (requirements, architecture, milestones, adr/)
   data/          (gitignored: sample videos, outputs; data/jobs/ for API uploads and job files)
