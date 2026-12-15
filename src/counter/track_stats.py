@@ -17,6 +17,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from counter.events import majority_class
 from counter.types import TrackedObject
 
 Box = tuple[float, float, float, float]
@@ -92,8 +93,8 @@ def summarize_tracks(
     return {
         tid: TrackSummary(
             track_id=tid,
-            # most_common keeps first-seen order on ties, so the result is stable.
-            class_name=names[tid].most_common(1)[0][0],
+            # Same rule as the final class of counted events (ADR-0010).
+            class_name=majority_class(names[tid]),
             class_names=frozenset(names[tid]),
             first_frame=first[tid][0],
             last_frame=last[tid][0],

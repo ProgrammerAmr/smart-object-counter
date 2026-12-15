@@ -1,6 +1,6 @@
 # ADR-0002: Ultralytics YOLO with its built-in ByteTrack
 
-- Status: accepted (owner decision, 2026-12-14). M3 evidence added 2026-12-15: ByteTrack defaults kept; a `track_buffer` 60 change was measured and is **not** proposed. Final confirmation waits for the owner's visual check (docs/06, M3).
+- Status: accepted (owner decision, 2026-12-14). Confirmed after M3 (2026-12-15): ByteTrack defaults kept (`track_buffer` 30), based on the measured comparison AND the owner's visual check (docs/06, M3).
 - Date: 2026-12-14
 
 ## Context
@@ -56,12 +56,13 @@ Reading the numbers (clues, not proof):
 - Fewer IDs would not prove buffer 60 is better anyway: a longer buffer can also re-attach an old ID to a different car.
 - Buffer 60 has a cost outside the tracker: `CounterConfig.forget_after_frames` is 60 and `check_forget_after()` warns when `forget_after_frames <= track_buffer` (the buffer-60 run printed that warning). Adopting it would also mean raising `forget_after_frames` (e.g. 90-120), so the change touches tracker AND counter.
 
-**Decision (provisional): keep the `bytetrack.yaml` defaults.** The evidence does not justify buffer 60. `configs/bytetrack_buffer60.yaml` stays in the repo only to reproduce this comparison; the code default is unchanged.
+**Decision (final, 2026-12-15): keep the `bytetrack.yaml` defaults (`track_buffer` 30).** The evidence does not justify buffer 60. `configs/bytetrack_buffer60.yaml` stays in the repo only to reproduce this comparison; the code default is unchanged.
 
-Open points for the owner's visual check (docs/06, M3, "Owner's findings"):
-- 27 of 35 short tracks are truck/bus, 28 of 35 start and end mid-image. Hypothesis: short duplicate "truck" boxes on cars that are already tracked, not ID switches. If confirmed, the levers are tracker-side (a higher `new_track_thresh`, so weak boxes do not start new tracks) or detection-side (e.g. class filtering), not `track_buffer`. Any such change gets its own before/after run first.
-- 36 tracks change class (car <-> truck): per-class counts in M4/M5 should use each track's most frequent class, not the class at the crossing frame. To decide in M4.
-- If the video shows real ID switches or swaps near where the line will go, this ADR is reopened.
+Owner's visual check (docs/06, M3, "Owner's findings"), which closes the open points:
+- Two real ID switches were seen: #9 -> #62 (van, also bus <-> truck flicker) and #13 -> #71 (car). Both are in the far, dense top region of the frame, where vehicles are small and crowded. A longer `track_buffer` does not address that, so the defaults stay.
+- Consequence: the counting line goes in the lower third of the frame, where vehicles are big and separated (README usage guideline, M4).
+- Class flicker (36 tracks change class): per-class counts use each track's majority class over its whole life, not the class at the crossing frame. Decided in ADR-0010 (M4).
+- The short "truck/bus" tracks hypothesis (duplicate boxes on tracked cars) is not tuned away here. M4 lists suspicious event pairs as "possible duplicates"; M5 measures real counting accuracy. If either shows a problem near the line, this ADR is reopened.
 
 ## Alternatives considered
 - Standalone `trackers` package (Apache-2.0): swappable trackers, cleaner license split, but one more dependency and API.
