@@ -150,3 +150,51 @@ def touches_border(box: Box, width: int, height: int, margin: float = 5.0) -> bo
     """
     x1, y1, x2, y2 = box
     return x1 <= margin or y1 <= margin or x2 >= width - margin or y2 >= height - margin
+
+
+# --------------------------------------------------------------------------
+# How fast vehicles move (M5: is a clip's traffic faster than another's?)
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TrackMotion:
+    """Average speed of one track, from its first to its last sighting.
+
+    px_per_s: speed of the bottom-center point (the point counting uses).
+    heights_per_s: the same speed in box heights per second. ByteTrack matches
+    boxes by overlap (IoU), so what matters is how far a vehicle moves
+    compared with its own size. This also makes 720p and 1080p clips fair.
+    """
+
+    track_id: int
+    px_per_s: float
+    heights_per_s: float
+
+
+def _bottom_center(box: Box) -> tuple[float, float]:
+    # Same point as counting.bottom_center; repeated here (2 lines) so this
+    # module keeps depending only on events/types.
+    return (box[0] + box[2]) / 2, box[3]
+
+
+def track_motion(
+    summary: TrackSummary, fps: float, min_span_s: float = 1.0
+) -> TrackMotion | None:
+    """Straight-line speed from the first to the last box of a track.
+
+    summary.first_frame/last_frame must be SOURCE frame indices (so that
+    frames / fps is time). Net displacement (first to last) is used instead
+    of summing every small step, so box jitter does not add fake speed.
+    Returns None for tracks seen over less than min_span_s (too short to tell).
+    """
+    duration = (summary.last_frame - summary.first_frame) / fps
+    if duration < min_span_s:
+        return None
+    (x0, y0), (x1, y1) = _bottom_center(summary.first_box), _bottom_center(summary.last_box)
+    px_per_s = math.hypot(x1 - x0, y1 - y0) / duration
+    heights = [summary.first_box[3] - summary.first_box[1], summary.last_box[3] - summary.last_box[1]]
+    mean_height = sum(heights) / 2
+    if mean_height <= 0:
+        return None
+    return TrackMotion(summary.track_id, px_per_s, px_per_s / mean_height)

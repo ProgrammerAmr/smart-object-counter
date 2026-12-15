@@ -133,3 +133,37 @@ def test_length_stats_rejects_empty() -> None:
 )
 def test_touches_border(box, expected: bool) -> None:
     assert touches_border(box, width=1280, height=720) is expected
+
+
+# ---------------------------------------------------------------- motion (M5)
+
+
+def _summary(first_frame: int, last_frame: int, first_box, last_box):
+    from counter.track_stats import TrackSummary
+
+    return TrackSummary(1, "car", frozenset({"car"}), first_frame, last_frame,
+                        last_frame - first_frame + 1, first_box, last_box)  # fmt: skip
+
+
+def test_track_motion_speed_in_px_and_box_heights() -> None:
+    from counter.track_stats import track_motion
+
+    # Bottom-center moves from (50, 100) to (50, 400): 300 px in 60 frames at 30 fps = 2 s.
+    s = _summary(0, 60, (0, 50, 100, 100), (0, 300, 100, 400))
+    m = track_motion(s, fps=30)
+    assert m is not None
+    assert m.px_per_s == 150.0
+    assert m.heights_per_s == 150.0 / 75.0  # mean box height (50 + 100) / 2
+
+
+def test_track_motion_ignores_short_tracks() -> None:
+    from counter.track_stats import track_motion
+
+    assert track_motion(_summary(0, 20, (0, 0, 10, 10), (0, 50, 10, 60)), fps=30) is None
+
+
+def test_track_motion_standing_vehicle_is_zero() -> None:
+    from counter.track_stats import track_motion
+
+    m = track_motion(_summary(0, 90, (0, 0, 10, 10), (0, 0, 10, 10)), fps=30)
+    assert m is not None and m.px_per_s == 0.0
